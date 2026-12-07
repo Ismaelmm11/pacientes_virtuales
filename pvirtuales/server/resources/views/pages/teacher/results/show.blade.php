@@ -1,408 +1,294 @@
 {{--
 |--------------------------------------------------------------------------
-| Detalle y corrección de un intento — Profesor
+| Corregir un intento — TeacherFollowupController@showResult
 |--------------------------------------------------------------------------
 |
-| Muestra estadísticas de la consulta y el test con las respuestas del
-| alumno. Las preguntas abiertas se corrigen con un slider + textarea.
-| Al final hay un campo de feedback general y un botón de guardar.
+| Plan aprobado por Ismael (30/11):
 |
-| Variables recibidas del controlador:
-| $attempt → TestAttempt cargado con patient, user, answers.question
-| $durationMinutes → int|null Duración de la consulta en minutos
-| $studentMessages → int Nº mensajes del alumno en la consulta
-| $correctCount → int Respuestas correctas automáticas
-| $totalAnswered → int Total de respuestas del test
+|   Arriba        migas, el alumno, el caso y unos datos (entregado,
+|                 duración, mensajes); una barra con la nota final ("pendiente"
+|                 mientras quede alguna abierta) y, si se llegó a corregir un
+|                 pendiente, "Siguiente por corregir" al acabar
+|   Ordenador     dos columnas: la conversación a la izquierda, con su
+|                 propio scroll, y las respuestas a la derecha
+|   Móvil         dos pestañas: Respuestas / Conversación
+|   Respuestas    las autocorregidas, compactas (lo que marcó y si
+|                 acertó); las abiertas con su respuesta, un deslizador de
+|                 0 a la nota máxima en 10 pasos (idea de Ismael) y el
+|                 comentario para el alumno ("Comentario del profesor" en
+|                 su resultado). Antes de tocarlo pone "Sin corregir"
+|   Guardar       cada pregunta se guarda sola (POST
+|                 teacher.results.grade-answer, JSON): la nota al soltar
+|                 el deslizador y el comentario al dejar de escribir. El
+|                 comentario va siempre con la nota (el servidor pondría
+|                 un 0 si llegara solo)
+|
+| Las filas de respuestas, compartidas con el resultado del alumno
+| (views/support/result-rows.php) y su conversación (<x-result.transcript>).
+| El siguiente pendiente lo busca la vista (B-40).
+|
+| Comportamiento en js/pages/teacher-grade.js; estilos en
+| 05-pages/teacher-grade.css, sobre los de 05-pages/result.css.
 |
 --}}
+@use('App\Models\Question')
+
+@php
+    $attempt->loadMissing(['patient.questions', 'patient.identity', 'patient.subject', 'user', 'answers.question']);
+    $patient = $attempt->patient;
+    $student = $attempt->user?->full_name ?: 'Alumno';
+    $patientName = $patient->identity?->patient_name ?: $patient->case_title;
+
+    $fills = ['lavender', 'mint', 'blue', 'rose', 'aqua', 'cyan'];
+    $fill = $patient->subject ? $fills[($patient->subject->id - 1) % count($fills)] : 'lavender';
+
+    $rows = (require resource_path('views/support/result-rows.php'))($attempt);
+
+    // Una pantalla, dos entradas (MAPA-NAVEGACION): desde Por corregir o
+    // desde los resultados del paciente (?desde=resultados). Cambian las
+    // migas, y desde Resultados no hay "Siguiente por corregir"
+    $fromResults = request()->query('desde') === 'resultados';
+    $crumbs = $fromResults
+        ? [
+            ['label' => 'Mi panel', 'href' => route('teacher.dashboard')],
+            ['label' => 'Resultados', 'href' => route('teacher.results.index')],
+            ['label' => $patient->case_title, 'href' => route('teacher.results.patient', $patient)],
+            ['label' => $student],
+        ]
+        : [
+            ['label' => 'Mi panel', 'href' => route('teacher.dashboard')],
+            ['label' => 'Por corregir', 'href' => route('teacher.consultations.index')],
+            ['label' => $student . ' · «' . $patient->case_title . '»'],
+        ];
+
+    // El siguiente por corregir: el pendiente más antiguo que no sea este (B-40)
+    $next = \App\Models\TestAttempt::whereIn('patient_id', \App\Models\Patient::where('created_by_user_id', auth()->id())->pluck('id'))
+        ->whereNotNull('submitted_at')
+        ->whereNull('final_score')
+        ->where('id', '!=', $attempt->id)
+        ->whereHas('answers.question', fn ($query) => $query->where('question_type', Question::TYPE_OPEN_ENDED))
+        ->orderBy('submitted_at')
+        ->first();
+
+    $statuses = [
+        'correct'    => ['label' => 'Correcta',      'badge' => 'success'],
+        'incorrect'  => ['label' => 'Incorrecta',    'badge' => 'danger'],
+        'unanswered' => ['label' => 'Sin responder', 'badge' => 'neutral'],
+        'pending'    => ['label' => 'Sin corregir',  'badge' => 'warning'],
+        'low'        => ['label' => 'Insuficiente',  'badge' => 'danger'],
+        'enough'     => ['label' => 'Suficiente',    'badge' => 'warning'],
+    ];
+
+    $number = fn ($value) => rtrim(rtrim(number_format((float) $value, 2, ',', '.'), '0'), ',');
+    $count = fn (int $n, string $one, string $many) => $n . ' ' . ($n === 1 ? $one : $many);
+
+    // Duración legible. Desde que se abrió la consulta hasta que se envió el
+    // cuestionario: si se dejó a medias y se volvió otro día, son días
+    $duration = match (true) {
+        $durationMinutes === null => '—',
+        $durationMinutes < 60     => $durationMinutes . ' min',
+        $durationMinutes < 1440   => intdiv($durationMinutes, 60) . ' h ' . ($durationMinutes % 60 ? ($durationMinutes % 60) . ' min' : ''),
+        default                   => 'más de un día',
+    };
+@endphp
 
 <x-layouts.app>
+    <x-slot:title>Corregir · {{ $student }}</x-slot:title>
 
-    <x-slot name="title">
-        Corrección — {{ $attempt->user?->full_name ?? 'Alumno' }}
-    </x-slot>
+    <x-slot:styles>
+        <link rel="stylesheet" href="{{ versioned_asset('css/05-pages/result.css') }}">
+        <link rel="stylesheet" href="{{ versioned_asset('css/05-pages/teacher-grade.css') }}">
+    </x-slot:styles>
 
-    <x-slot name="styles">
-        <link href="{{ asset('css/dashboard.css') }}" rel="stylesheet">
-        <link href="{{ asset('css/patients.css') }}" rel="stylesheet">
-        <link href="{{ asset('css/results-show.css') }}" rel="stylesheet">
-    </x-slot>
+    <div class="grading result--{{ $fill }}" data-grading data-statuses='@json($statuses)'>
 
-    {{-- =====================================================================
-    TOPBAR
-    ====================================================================== --}}
-    <x-slot name="topbar">
-        <div class="topbar">
-            <div class="topbar-left">
-                <div class="topbar-title">{{ $attempt->user?->full_name ?? 'Alumno' }}</div>
-                <div class="topbar-subtitle">{{ $attempt->patient->case_title }}</div>
-            </div>
-            <div class="topbar-right">
-                <a href="{{ route('teacher.results.patient', $attempt->patient) }}" class="btn btn-ghost btn-sm">
-                    <i data-lucide="arrow-left"></i>
-                    Volver
-                </a>
-            </div>
+        <x-ui.breadcrumbs :items="$crumbs" />
+
+        <div class="grading__intro">
+            <p class="grading__kicker">Corrección</p>
+            <h1 class="grading__title">{{ $student }}</h1>
+            <p class="grading__case">
+                «{{ $patient->case_title }}»@if ($patient->subject) · {{ $patient->subject->name }}@endif
+            </p>
+            <p class="grading__facts">
+                Entregado {{ $attempt->submitted_at?->locale('es')->diffForHumans() ?? '—' }}
+                · Consulta: {{ trim($duration) }}
+                · {{ $count($studentMessages, 'mensaje', 'mensajes') }}
+            </p>
         </div>
-    </x-slot>
 
-    {{-- =====================================================================
-    ESTADÍSTICAS (4 tarjetas)
-    ====================================================================== --}}
-    <div class="stats-grid">
-
-        {{-- Duración de la consulta --}}
-        <div class="stat-card">
-            <div class="stat-card-icon secondary"><i data-lucide="clock"></i></div>
-            <div class="stat-card-info">
-                <div class="stat-card-value">
-                    {{ $durationMinutes !== null ? $durationMinutes . ' min' : '—' }}
+        {{-- La nota final (o "pendiente") y, si se llegó a corregir un
+             pendiente, "Siguiente por corregir" al acabar. Revisando uno ya
+             corregido no hay siguiente (Ismael, 30/11) --}}
+        <section class="grading-bar card card--relief" aria-label="Nota del intento" data-grading-bar>
+            <p class="grading-bar__final" aria-live="polite">
+                Nota final:
+                <strong data-final-score>{{ $attempt->final_score !== null ? $number($attempt->final_score) : 'pendiente' }}</strong><span data-final-max @if ($attempt->final_score === null) hidden @endif> / 10</span>
+            </p>
+            @if ($attempt->final_score === null && ! $fromResults)
+                <div class="grading-bar__next" data-next hidden>
+                    @if ($next)
+                        <a class="btn btn--primary" href="{{ route('teacher.results.show', $next) }}" data-transition-title="Corregir">
+                            Siguiente por corregir
+                            <x-ui.icon name="arrow-right" />
+                        </a>
+                    @else
+                        <a class="btn btn--primary" href="{{ route('teacher.consultations.index') }}">
+                            No queda nada: volver a Por corregir
+                        </a>
+                    @endif
                 </div>
-                <div class="stat-card-label">Duración consulta</div>
-            </div>
-        </div>
-
-        {{-- Mensajes enviados por el alumno --}}
-        <div class="stat-card">
-            <div class="stat-card-icon secondary"><i data-lucide="message-circle"></i></div>
-            <div class="stat-card-info">
-                <div class="stat-card-value">{{ $studentMessages }}</div>
-                <div class="stat-card-label">Mensajes enviados</div>
-            </div>
-        </div>
-
-        {{-- Respuestas correctas automáticas --}}
-        <div class="stat-card">
-            <div class="stat-card-icon primary"><i data-lucide="check-circle"></i></div>
-            <div class="stat-card-info">
-                <div class="stat-card-value">{{ $correctCount }} / {{ $totalAnswered }}</div>
-                <div class="stat-card-label">Respuestas correctas</div>
-            </div>
-        </div>
-
-        {{-- Nota final --}}
-        <div class="stat-card">
-            <div class="stat-card-icon primary"><i data-lucide="bar-chart-2"></i></div>
-            <div class="stat-card-info">
-                <div class="stat-card-value">
-                    {{ $attempt->final_score !== null
-    ? number_format($attempt->final_score, 2) . ' / 10'
-    : '—' }}
-                </div>
-                <div class="stat-card-label">Nota final</div>
-            </div>
-        </div>
-
-    </div>
-
-    {{-- =====================================================================
-    TRANSCRIPCIÓN DE LA CONSULTA (collapsible)
-    ====================================================================== --}}
-
-    {{-- Filtrar solo los mensajes visibles: user y assistant. Los mensajes
-    de rol 'system' son el prompt interno y no deben mostrarse. --}}
-    @php
-
-        $transcript = collect($attempt->interview_transcript ?? [])
-            ->filter(fn($m) => in_array($m['role'] ?? '', ['user', 'assistant']))
-            ->values();
-    @endphp
-
-    <details class="transcript-details">
-
-        <summary class="transcript-summary">
-            <div class="transcript-summary-inner">
-                <div class="transcript-summary-left">
-                    <i data-lucide="message-square"></i>
-                    Transcripción de la consulta
-                </div>
-                <div class="transcript-summary-right">
-                    <span class="transcript-count">{{ $transcript->count() }} mensajes</span>
-                    <i data-lucide="chevron-down" class="transcript-chevron"></i>
-                </div>
-            </div>
-        </summary>
-
-        <div class="transcript-body">
-
-            @if($transcript->isEmpty())
-                <div class="transcript-empty">Esta consulta no tiene mensajes registrados.</div>
-            @else
-                @foreach($transcript as $message)
-                    @php
-                        $role = $message['role'] ?? 'assistant';
-                        $content = $message['content'] ?? '';
-
-                        // -- Etiqueta del emisor: nombre del alumno o nombre del caso --
-                        $senderLabel = $role === 'user'
-                            ? ($attempt->user?->full_name ?? 'Alumno')
-                            : ($attempt->patient->case_title ?? 'Paciente');
-                    @endphp
-
-                    <div class="chat-message {{ $role === 'user' ? 'chat-message-student' : 'chat-message-patient' }}">
-                        <div class="chat-bubble">
-                            <div class="chat-role-label">{{ $senderLabel }}</div>
-                            <div class="chat-content">{{ $content }}</div>
-                        </div>
-                    </div>
-
-                @endforeach
             @endif
+        </section>
 
-        </div>{{-- /.transcript-body --}}
-
-    </details>
-
-    {{-- =====================================================================
-    FORMULARIO: TEST CON RESPUESTAS + FEEDBACK GENERAL
-    ====================================================================== --}}
-    <form method="POST" action="{{ route('teacher.results.grade', $attempt) }}" style="margin-top: 28px;">
-        @csrf
-
-        {{-- Solo se muestran inputs para las preguntas abiertas.
-        Las preguntas automáticas son de solo lectura. --}}
-
-        @if($attempt->answers->isEmpty())
-            <div class="empty-state">
-                <div class="empty-state-icon"><i data-lucide="inbox"></i></div>
-                <div class="empty-state-title">Sin respuestas</div>
-                <div class="empty-state-text">Este alumno no respondió ninguna pregunta del test.</div>
-            </div>
-        @else
-            <div class="questions-list">
-
-                @foreach($attempt->answers as $answer)
-                    @php
-                        $q = $answer->question;
-                        $type = $q->question_type;
-
-                        // Puntos máximos de esta pregunta
-                        $maxPoints = (float) ($q->points ?? 10);
-
-                        // Step del slider: 10 pasos proporcionales a los puntos
-                        $sliderStep = $maxPoints / 10;
-
-                        // Determinar el estado visual de la respuesta
-                        // Estado visual para preguntas abiertas con umbrales proporcionales al máximo
-                        if ($type === 'OPEN_ENDED') {
-                            if ($answer->score === null) {
-                                // Aún no corregida
-                                $statusClass = 'pending';
-                                $statusLabel = 'Pendiente';
-                            } else {
-                                // Calcular el porcentaje sobre el máximo de la pregunta
-                                // Umbrales: <50% rojo | 50-70% naranja | >=70% verde
-                                $pct = $maxPoints > 0 ? ($answer->score / $maxPoints) * 100 : 0;
-
-                                if ($pct < 50) {
-                                    $statusClass = 'incorrect';
-                                    $statusLabel = 'Insuficiente';
-                                } elseif ($pct < 70) {
-                                    $statusClass = 'warning';
-                                    $statusLabel = 'Suficiente';
-                                } else {
-                                    $statusClass = 'correct';
-                                    $statusLabel = 'Correcto';
-                                }
-                            }
-                        } else {
-                            $statusClass = $answer->is_correct ? 'correct' : 'incorrect';
-                            $statusLabel = $answer->is_correct ? 'Correcto' : 'Incorrecto';
-                        }
-
-                        // Etiqueta del tipo
-                        $typeLabel = match ($type) {
-                            'MULTIPLE_CHOICE' => 'Múltiple opción',
-                            'TRUE_FALSE' => 'Verdadero / Falso',
-                            'OPEN_ENDED' => 'Abierta',
-                            default => $type,
-                        };
-                    @endphp
-
-                    <div class="question-card">
-
-                        {{-- Cabecera: tipo y estado --}}
-                        <div class="question-card-header">
-                            <span class="q-type-label">{{ $typeLabel }}</span>
-                            <span class="q-status {{ $statusClass }}">{{ $statusLabel }}</span>
-                        </div>
-
-                        <div class="question-card-body">
-
-                            {{-- Enunciado de la pregunta --}}
-                            <div class="question-card-text">{{ $q->question_text }}</div>
-
-                            {{-- ================================================
-                            OPCIÓN MÚLTIPLE: mostrar todas las opciones
-                            ================================================ --}}
-                            @if($type === 'MULTIPLE_CHOICE' && !empty($q->options))
-                                <div class="question-options">
-                                    @foreach($q->options as $option)
-                                        @php
-                                            $isCorrectOption = (string) $option === (string) $q->correct_answer;
-                                            $isStudentChoice = (string) $option === (string) $answer->given_answer;
-                                            $isWrongChoice = $isStudentChoice && !$isCorrectOption;
-                                        @endphp
-                                        <div
-                                            class="option-item
-                                                                                                                            {{ $isCorrectOption ? 'is-correct' : '' }}
-                                                                                                                            {{ $isWrongChoice ? 'is-student-wrong' : '' }}">
-                                            <span class="option-dot"></span>
-                                            <span class="option-text">{{ $option }}</span>
-                                            @if($isWrongChoice)
-                                                <span class="option-student-tag">Respuesta del alumno</span>
-                                            @endif
-                                        </div>
-                                    @endforeach
-                                </div>
-
-                                {{-- Feedback de la pregunta (correcto o incorrecto) --}}
-                                @php
-                                    $feedbackText = $answer->is_correct
-                                        ? $q->feedback_correct
-                                        : $q->feedback_incorrect;
-                                @endphp
-                                @if($feedbackText)
-                                    <div class="question-feedback-box">{{ $feedbackText }}</div>
-                                @endif
-
-                                {{-- ================================================
-                                VERDADERO / FALSO: dos opciones
-                                ================================================ --}}
-                            @elseif($type === 'TRUE_FALSE')
-                                <div class="question-options">
-                                    @foreach(['Verdadero', 'Falso'] as $tfOption)
-                                        @php
-                                            // Normalizar para comparar independientemente del formato guardado
-                                            $tfNorm = strtolower($tfOption);
-                                            $correctNorm = strtolower((string) $q->correct_answer);
-                                            $studentNorm = strtolower((string) $answer->given_answer);
-
-                                            $isCorrectOption = in_array($correctNorm, [$tfNorm, $tfNorm === 'verdadero' ? 'true' : 'false']);
-                                            $isStudentChoice = in_array($studentNorm, [$tfNorm, $tfNorm === 'verdadero' ? 'true' : 'false']);
-                                            $isWrongChoice = $isStudentChoice && !$isCorrectOption;
-                                        @endphp
-                                        <div
-                                            class="option-item
-                                                                                                                        {{ $isCorrectOption ? 'is-correct' : '' }}
-                                                                                                                        {{ $isWrongChoice ? 'is-student-wrong' : '' }}">
-                                            <span class="option-dot"></span>
-                                            <span class="option-text">{{ $tfOption }}</span>
-                                            @if($isWrongChoice)
-                                                <span class="option-student-tag">Respuesta del alumno</span>
-                                            @endif
-                                        </div>
-                                    @endforeach
-                                </div>
-
-                                {{-- Feedback de la pregunta --}}
-                                @php
-                                    $feedbackText = $answer->is_correct
-                                        ? $q->feedback_correct
-                                        : $q->feedback_incorrect;
-                                @endphp
-                                @if($feedbackText)
-                                    <div class="question-feedback-box">{{ $feedbackText }}</div>
-                                @endif
-
-                                {{-- ================================================
-                                PREGUNTA ABIERTA: respuesta + corrección
-                                ================================================ --}}
-                            @elseif($type === 'OPEN_ENDED')
-
-                                    {{-- Respuesta escrita por el alumno --}}
-                                    <div class="student-open-answer">
-                                        {{ $answer->given_answer ?? '—' }}
-                                    </div>
-
-                                    {{-- Zona de corrección del profesor --}}
-                                    <div class="open-grading">
-
-                                        {{-- Slider de puntuación --}}
-                                        <div>
-                                            <div class="open-grading-label">
-                                                Puntuación (máx. {{ number_format($maxPoints, 0) }} pts)
-                                            </div>
-                                            <div class="score-slider-wrapper" style="margin-top: 8px;">
-                                                <input type="range" class="score-slider" name="scores[{{ $answer->id }}]" min="0"
-                                                    max="{{ $maxPoints }}" step="{{ $sliderStep }}" value="{{ $answer->score ?? 0 }}"
-                                                    data-max="{{ $maxPoints }}">
-                                                {{-- El JS actualiza este span al mover el slider --}}
-                                                <span class="score-value-display">
-                                                    {{ $answer->score !== null
-                                ? number_format((float) $answer->score, 1) . ' / ' . number_format($maxPoints, 0)
-                                : '0 / ' . number_format($maxPoints, 0) }}
-                                                </span>
-                                            </div>
-                                        </div>
-
-                                        {{-- Feedback del profesor para esta respuesta --}}
-                                        <div>
-                                            <div class="open-grading-label">
-                                                Justificación / comentario al alumno
-                                            </div>
-                                            <textarea class="open-feedback-textarea" name="feedbacks[{{ $answer->id }}]"
-                                                placeholder="Justifica la nota, indica qué falta o qué mejorar..."
-                                                style="margin-top: 8px;">{{ $answer->feedback ?? '' }}</textarea>
-                                        </div>
-
-                                    </div>{{-- /.open-grading --}}
-
-                            @endif
-
-                        </div>{{-- /.question-card-body --}}
-                    </div>{{-- /.question-card --}}
-
-                @endforeach
-
-            </div>{{-- /.questions-list --}}
-        @endif
-
-        {{-- ===================================================================
-        FEEDBACK GENERAL DEL EXAMEN
-        ==================================================================== --}}
-        <div class="general-feedback-section">
-            <h3>
-                <i data-lucide="message-square"
-                    style="width:16px;height:16px;vertical-align:-2px;margin-right:6px;"></i>
-                Feedback general del examen
-            </h3>
-            <textarea class="general-feedback-textarea" name="general_feedback"
-                placeholder="Escribe aquí un comentario general sobre el desempeño del alumno en este examen...">{{ $attempt->general_feedback ?? '' }}</textarea>
-        </div>
-
-        {{-- ===================================================================
-        BOTÓN GUARDAR
-        ==================================================================== --}}
-        <div class="save-row">
-            <button type="submit" class="btn btn-primary">
-                <i data-lucide="save"></i>
-                Guardar corrección
+        {{-- Móvil: pestañas. Ordenador: dos columnas (las activa el JS) --}}
+        <div class="tabs grading__tabs" role="tablist" aria-label="Corrección" data-tabs hidden>
+            <button class="tabs__tab" type="button" role="tab" id="tab-respuestas" aria-controls="respuestas" aria-selected="true" data-tab="respuestas">
+                <x-ui.icon name="clipboard-check" />
+                Respuestas
+            </button>
+            <button class="tabs__tab" type="button" role="tab" id="tab-conversacion" aria-controls="conversacion" aria-selected="false" tabindex="-1" data-tab="conversacion">
+                <x-ui.icon name="message-circle" />
+                Conversación
             </button>
         </div>
 
-    </form>
+        <div class="grading__columns" data-panels>
 
-    <x-slot name="scripts">
-        <script>
-            (function () {
-                // Actualizar el valor mostrado junto a cada slider al moverlo
-                document.querySelectorAll('.score-slider').forEach(function (slider) {
-                    var display = slider.closest('.score-slider-wrapper')
-                        .querySelector('.score-value-display');
-                    var maxPts = parseFloat(slider.dataset.max);
+            {{-- ======================= CONVERSACIÓN ======================= --}}
+            <section class="grading__transcript" id="conversacion" aria-labelledby="conversacion-title" data-panel="conversacion">
+                <h2 class="grading__heading tabs-panel__title" id="conversacion-title">La consulta</h2>
+                <div class="grading__transcript-scroll" tabindex="0" role="region" aria-label="Conversación con {{ $patientName }}">
+                    <x-result.transcript :attempt="$attempt" :patient-name="$patientName" :student-label="$student" />
+                </div>
+            </section>
 
-                    slider.addEventListener('input', function () {
-                        var val = parseFloat(this.value);
-                        // Mostrar sin decimales si es número entero, con 1 decimal si no
-                        var formatted = (val % 1 === 0)
-                            ? val.toFixed(0)
-                            : val.toFixed(1);
-                        display.textContent = formatted + ' / ' + maxPts.toFixed(0);
-                    });
-                });
-            })();
-        </script>
-    </x-slot>
+            {{-- ======================= RESPUESTAS ======================= --}}
+            <section class="grading__answers" id="respuestas" aria-labelledby="respuestas-title" data-panel="respuestas">
+                <h2 class="grading__heading tabs-panel__title" id="respuestas-title">Respuestas</h2>
 
+                @forelse ($rows as $index => $row)
+                    @php
+                        $state = $statuses[$row['status']];
+                        $answer = $row['answer'];
+                        $question = $row['question'];
+                        $open = $row['type'] === Question::TYPE_OPEN_ENDED;
+                        $max = (float) ($question->points ?: 0);
+                    @endphp
+                    <article @class(['result-question', 'grading-question', 'grading-question--auto' => ! $open]) aria-labelledby="q{{ $question->id }}">
+                        <div class="result-question__head">
+                            <p class="result-question__count">Pregunta {{ $index + 1 }}{{ $open ? ' · abierta' : '' }}</p>
+                            <span class="badge badge--tag badge--{{ $state['badge'] }}" data-grade-badge>
+                                <span class="badge__text">{{ $state['label'] }}</span>
+                            </span>
+                        </div>
+                        <h3 class="result-question__text" id="q{{ $question->id }}">{{ $question->question_text }}</h3>
+
+                        @if ($open)
+                            <div class="result-open">
+                                <p class="result-open__label">Su respuesta</p>
+                                <p class="result-open__text {{ blank($answer?->given_answer) ? 'result-open__text--empty' : '' }}">{{ $answer?->given_answer }}@if (blank($answer?->given_answer))<span class="sr-only">Sin responder</span>@endif</p>
+                            </div>
+
+                            @if ($answer)
+                                @php
+                                    $graded = $answer->score !== null;
+                                    $step = $graded && $max > 0 ? (int) round(((float) $answer->score / $max) * 10) : 0;
+                                    $id = "grade-{$answer->id}";
+                                    // Copias antiguas de esta respuesta (B-23): reciben la misma
+                                    // nota; si no, el servidor no daría nunca la nota final
+                                    $copies = $attempt->answers
+                                        ->where('question_id', $question->id)
+                                        ->where('id', '!=', $answer->id)
+                                        ->map(fn ($copy) => route('teacher.results.grade-answer', [$attempt, $copy]))
+                                        ->values();
+                                @endphp
+                                <div
+                                    class="grade"
+                                    data-grade
+                                    data-url="{{ route('teacher.results.grade-answer', [$attempt, $answer]) }}"
+                                    data-max="{{ $max }}"
+                                    @if ($copies->isNotEmpty()) data-copies='@json($copies)' @endif
+                                    @if ($graded) data-graded @endif
+                                >
+                                    <div class="grade__head">
+                                        <label class="grade__label" for="{{ $id }}">Nota de esta pregunta</label>
+                                        <output class="grade__value" for="{{ $id }}" data-grade-output>
+                                            @if ($graded)
+                                                {{ $number($answer->score) }} / {{ $number($max) }}
+                                            @else
+                                                Sin corregir
+                                            @endif
+                                        </output>
+                                    </div>
+                                    <input
+                                        class="grade__slider"
+                                        type="range"
+                                        id="{{ $id }}"
+                                        min="0"
+                                        max="10"
+                                        step="1"
+                                        value="{{ $step }}"
+                                        aria-valuetext="{{ $graded ? $number($answer->score) . ' de ' . $number($max) : 'Sin corregir' }}"
+                                        data-grade-slider
+                                    >
+                                    <div class="grade__ends" aria-hidden="true">
+                                        <span>0</span>
+                                        <span>{{ $number($max / 2) }}</span>
+                                        <span>{{ $number($max) }}</span>
+                                    </div>
+
+                                    <div class="field grade__comment">
+                                        <label class="field__label" for="{{ $id }}-comment">
+                                            Comentario para el alumno <span class="field__optional">(opcional)</span>
+                                        </label>
+                                        <textarea class="textarea" id="{{ $id }}-comment" rows="2" maxlength="2000" aria-describedby="{{ $id }}-comment-hint" data-grade-comment>{{ $answer->feedback }}</textarea>
+                                        <p class="field__hint" id="{{ $id }}-comment-hint">Lo verá en su resultado, debajo de la pregunta.</p>
+                                    </div>
+
+                                    <p class="grade__status" role="status" data-grade-status></p>
+                                </div>
+                            @else
+                                <p class="grading-question__note">No envió respuesta: no hay nada que corregir.</p>
+                            @endif
+                        @else
+                            <ul class="result-choices">
+                                @foreach ($row['choices'] as $choice)
+                                    <li @class([
+                                        'result-choice',
+                                        'result-choice--correct' => $choice['correct'],
+                                        'result-choice--wrong'   => $choice['mine'] && ! $choice['correct'],
+                                    ])>
+                                        <span class="result-choice__letter" aria-hidden="true">{{ $choice['letter'] }}</span>
+                                        <span class="result-choice__text">{{ $choice['text'] }}</span>
+                                        <span class="result-choice__tags">
+                                            @if ($choice['mine'])
+                                                <span class="result-tag result-tag--mine">
+                                                    <x-ui.icon :name="$choice['correct'] ? 'circle-check' : 'circle-x'" />
+                                                    Su respuesta
+                                                </span>
+                                            @endif
+                                            @if ($choice['correct'])
+                                                <span class="result-tag result-tag--correct">
+                                                    <x-ui.icon name="circle-check" />
+                                                    Correcta
+                                                </span>
+                                            @endif
+                                        </span>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        @endif
+                    </article>
+                @empty
+                    <p class="result__empty">Este cuestionario no tiene respuestas registradas.</p>
+                @endforelse
+            </section>
+        </div>
+    </div>
+
+    <x-slot:scripts>
+        <script src="{{ versioned_asset('js/vendor/gsap.min.js') }}" defer></script>
+        <script src="{{ versioned_asset('js/pages/teacher-grade.js') }}" type="module"></script>
+    </x-slot:scripts>
 </x-layouts.app>

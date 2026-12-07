@@ -1,312 +1,204 @@
 {{--
 |--------------------------------------------------------------------------
-| Listado de Pacientes — Profesor
+| Pacientes del profesor — PatientController@index
 |--------------------------------------------------------------------------
 |
-| Muestra todos los pacientes creados por el profesor autenticado.
-| Incluye filtros por estado y modo, búsqueda por nombre,
-| y acciones completas por paciente.
+| Como el panel del alumno (decisión de Ismael, 25/11): asignaturas en
+| desplegables cerrados y, dentro, cada paciente con su ficha. Arriba, un
+| botón grande "Crear". Cada paciente:
 |
-| DATOS RECIBIDOS:
-|   $patients → Collection de Patient (con subject cargado)
+|   Insignia      Publicado (verde) o Borrador (neutra)
+|   Editar        → teacher.patients.edit
+|   Cuestionario  → teacher.patients.test
+|   Simular       menú para elegir la IA → simulation.start (transición)
+|   Publicar /    POST teacher.patients.publish, siempre con confirmación.
+|   Despublicar   Lo envía el JS por detrás y recarga la lista: el servidor
+|                 manda después a la previsualización, que ya no está en el
+|                 diseño (PENDIENTES.md, B-25). Publicar exige al menos una
+|                 pregunta: se avisa antes de enviar
+|   Eliminar      DELETE teacher.patients.destroy, con confirmación. Sin
+|                 JavaScript no se muestra (no habría confirmación)
+|
+| Datos: $patients (del profesor, con subject). Aquí se añaden la identidad
+| y el número de preguntas con load()/loadCount(): dos consultas, no una por
+| paciente.
+|
+| Comportamiento en js/pages/teacher-patients.js; estilos de la lista en
+| 04-components/patient-list.css y de la pantalla en
+| 05-pages/teacher-patients.css.
 |
 --}}
+@php
+    $patients->load('identity')->loadCount('questions');
+
+    // Mismo color por asignatura que en el panel del alumno
+    $fills = ['lavender', 'mint', 'blue', 'rose', 'aqua', 'cyan'];
+
+    // IA con las que puede probar el profesor (las que estén configuradas)
+    $aiNames = ['claude' => 'Claude', 'openai' => 'ChatGPT', 'gemini' => 'Gemini', 'grok' => 'Grok', 'mistral' => 'Mistral'];
+    $providers = array_intersect_key($aiNames, config('ai.providers', []));
+
+    $groups = $patients
+        ->groupBy(fn ($patient) => $patient->subject_id ?? 0)
+        ->map(fn ($items, $subjectId) => [
+            'id'       => (int) $subjectId,
+            'name'     => $items->first()->subject?->name ?? 'Sin asignatura',
+            'fill'     => $subjectId ? $fills[($subjectId - 1) % count($fills)] : 'lavender',
+            'patients' => $items->sortBy('case_title', SORT_NATURAL | SORT_FLAG_CASE)->values(),
+        ])
+        ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
+        ->values();
+@endphp
 
 <x-layouts.app>
+    <x-slot:title>Mis pacientes</x-slot:title>
 
-    {{-- Título de la pestaña --}}
+    <x-slot:styles>
+        <link rel="stylesheet" href="{{ versioned_asset('css/05-pages/teacher-patients.css') }}">
+    </x-slot:styles>
 
-    <x-slot name="title">Mis Pacientes</x-slot>
+    <div class="teacher-patients" data-teacher-patients>
 
-    <x-slot name="styles">
-        <link href="{{ asset('css/patients.css') }}" rel="stylesheet">
-    </x-slot>
+        <x-ui.breadcrumbs :items="[['label' => 'Mi panel', 'href' => route('teacher.dashboard')], ['label' => 'Mis pacientes']]" />
 
-    {{-- Topbar --}}
-    <x-slot name="topbar">
-        <div class="topbar">
-            <div class="topbar-left">
-                <div class="topbar-title">Mis Pacientes</div>
-                <div class="topbar-subtitle">
-                    {{ $patients->count() }} {{ $patients->count() === 1 ? 'paciente creado' : 'pacientes creados' }}
+        <div class="teacher-patients__intro">
+            <h1 class="teacher-patients__title" data-panel-title data-reveal>Mis pacientes</h1>
+            <a class="btn btn--primary btn--lg teacher-patients__create" href="{{ route('teacher.patients.create') }}" data-transition-title="Nuevo paciente" data-panel-help data-reveal>
+                <x-ui.icon name="plus" />
+                Crear
+            </a>
+        </div>
+
+        {{-- Avisos del JS tras publicar o despublicar (la lista se recarga).
+             Las plantillas traen el aviso ya hecho, con su icono --}}
+        <div data-teacher-flash></div>
+        <template data-flash-template="success"><x-ui.alert intent="success"><span data-flash-text></span></x-ui.alert></template>
+        <template data-flash-template="danger"><x-ui.alert intent="danger"><span data-flash-text></span></x-ui.alert></template>
+
+        @forelse ($groups as $group)
+            @php
+                $total = $group['patients']->count();
+                $drafts = $group['patients']->where('is_published', false)->count();
+            @endphp
+
+            <details class="disclosure disclosure--{{ $group['fill'] }} subject" data-subject="{{ $group['id'] }}">
+                <summary class="disclosure__summary subject__summary">
+                    <h2 class="subject__name">{{ $group['name'] }}</h2>
+                    <span class="subject__meta">
+                        {{ $total }} {{ $total === 1 ? 'paciente' : 'pacientes' }}
+                        @if ($drafts > 0)
+                            · {{ $drafts }} en borrador
+                        @endif
+                    </span>
+                    <x-ui.icon name="chevron-down" class="disclosure__chevron subject__chevron" />
+                </summary>
+
+                <div class="disclosure__body subject__body">
+                    @foreach ($group['patients'] as $patient)
+                        @php
+                            $item = [
+                                'id'         => $patient->id,
+                                'case_title' => $patient->case_title,
+                                'identity'   => [
+                                    'patient_name'     => $patient->identity?->patient_name,
+                                    'patient_age'      => $patient->identity?->patient_age,
+                                    'patient_gender'   => $patient->identity?->patient_gender,
+                                    'occupation'       => $patient->identity?->occupation,
+                                    'education_level'  => $patient->identity?->education_level,
+                                    'personal_context' => $patient->identity?->personal_context,
+                                ],
+                            ];
+                            $published = (bool) $patient->is_published;
+                        @endphp
+
+                        <x-patient.item
+                            :patient="$item"
+                            :fill="$group['fill']"
+                            :status="$published ? 'Publicado' : 'Borrador'"
+                            :badge="$published ? 'success' : ''"
+                            actions-class="patient__action--many"
+                            data-patient-id="{{ $patient->id }}"
+                        >
+                            <a class="btn btn--ghost btn--lg patient__button" href="{{ route('teacher.patients.edit', $patient) }}" data-transition-title="Editar paciente">
+                                <x-ui.icon name="pencil" />
+                                Editar
+                            </a>
+
+                            <a class="btn btn--ghost btn--lg patient__button" href="{{ route('teacher.patients.test', $patient) }}">
+                                <x-ui.icon name="clipboard-check" />
+                                Cuestionario
+                            </a>
+
+                            {{-- Elegir la IA: un <details>, funciona sin JavaScript --}}
+                            <details class="ai-menu" data-ai-menu>
+                                <summary class="btn btn--primary btn--lg patient__button ai-menu__toggle">
+                                    <x-ui.icon name="message-circle" />
+                                    Simular
+                                    <x-ui.icon name="chevron-down" class="ai-menu__chevron" />
+                                </summary>
+                                <ul class="ai-menu__panel" aria-label="Elige la IA para simular">
+                                    @foreach ($providers as $key => $name)
+                                        <li>
+                                            <a class="ai-menu__item"
+                                               href="{{ route('simulation.start', ['aiModel' => $key, 'patientId' => $patient->id]) }}" data-transition-title="Consulta">
+                                                {{ $name }}
+                                            </a>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </details>
+
+                            <form
+                                method="POST"
+                                action="{{ route('teacher.patients.publish', $patient) }}"
+                                data-publish-form
+                                data-published="{{ $published ? '1' : '0' }}"
+                                data-has-questions="{{ $patient->questions_count > 0 ? '1' : '0' }}"
+                                data-case-title="{{ $patient->case_title }}"
+                            >
+                                @csrf
+                                <button class="btn {{ $published ? 'btn--solid' : 'btn--done' }} btn--lg patient__button" type="submit">
+                                    <x-ui.icon :name="$published ? 'eye-off' : 'eye'" />
+                                    {{ $published ? 'Despublicar' : 'Publicar' }}
+                                </button>
+                            </form>
+
+                            <x-slot:danger>
+                                <form
+                                    method="POST"
+                                    action="{{ route('teacher.patients.destroy', ['patient' => $patient, 'origen' => 'index']) }}"
+                                    data-delete-form
+                                    data-case-title="{{ $patient->case_title }}"
+                                    hidden
+                                >
+                                    @csrf
+                                    @method('DELETE')
+                                    <button class="btn btn--danger btn--sm" type="submit">
+                                        <x-ui.icon name="trash" />
+                                        Eliminar paciente
+                                    </button>
+                                </form>
+                            </x-slot:danger>
+                        </x-patient.item>
+                    @endforeach
                 </div>
-            </div>
-            <div class="topbar-right">
-                <a href="{{ route('teacher.patients.create') }}" class="btn btn-primary btn-sm">
-                    <i data-lucide="plus"></i>
-                    Nuevo Paciente
-                </a>
-            </div>
-        </div>
-    </x-slot>
-
-    {{-- ================================================================
-         FILTROS Y BÚSQUEDA
-         ================================================================ --}}
-    <div class="patients-filters">
-
-        {{-- Búsqueda por nombre --}}
-        <div class="patients-search">
-            <input type="text"
-                   id="searchInput"
-                   placeholder="Buscar paciente..."
-                   class="patients-search-input">
-        </div>
-
-        {{-- Filtros por estado --}}
-        <div class="filter-tabs" id="filterTabs">
-            <button class="filter-tab active" data-filter="all">
-                Todos
-                <span class="filter-tab-count">{{ $patients->count() }}</span>
-            </button>
-            <button class="filter-tab" data-filter="published">
-                Publicados
-                <span class="filter-tab-count">{{ $patients->where('is_published', true)->count() }}</span>
-            </button>
-            <button class="filter-tab" data-filter="draft">
-                Borradores
-                <span class="filter-tab-count">{{ $patients->where('is_published', false)->count() }}</span>
-            </button>
-        </div>
-
+            </details>
+        @empty
+            <p class="teacher-patients__empty">Todavía no has creado ningún paciente. Empieza con "Crear".</p>
+        @endforelse
     </div>
 
-    {{-- ================================================================
-         LISTADO
-         ================================================================ --}}
-    @if($patients->isEmpty())
+    {{-- Una ventana para las tres confirmaciones: el JS pone el texto --}}
+    <x-ui.dialog id="teacher-confirm" title="¿Seguro?" text=" " data-teacher-dialog>
+        <x-slot:actions>
+            <button class="btn btn--ghost" type="button" data-dialog-cancel autofocus>Cancelar</button>
+            <button class="btn btn--primary" type="button" data-dialog-confirm>Confirmar</button>
+        </x-slot:actions>
+    </x-ui.dialog>
 
-        {{-- Estado vacío --}}
-        <div class="card">
-            <div class="empty-state">
-                <div class="empty-state-icon">
-                    <i data-lucide="user-round-x"></i>
-                </div>
-                <div class="empty-state-title">Aún no tienes pacientes</div>
-                <div class="empty-state-text">
-                    Crea tu primer paciente virtual para que tus alumnos puedan practicar entrevistas clínicas.
-                </div>
-                <a href="{{ route('teacher.patients.create') }}" class="btn btn-primary mt-md">
-                    <i data-lucide="plus"></i>
-                    Crear primer paciente
-                </a>
-            </div>
-        </div>
-
-    @else
-
-        <div class="card">
-            <div class="table-wrapper" style="border: none; border-radius: 0;">
-                <table id="patientsTable">
-                    <thead>
-                        <tr>
-                            <th>Paciente</th>
-                            <th>Modo</th>
-                            <th>Asignatura</th>
-                            <th>Test</th>
-                            <th>Estado</th>
-                            <th>Creado</th>
-                            <th class="actions">Acciones</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($patients as $patient)
-                            <tr class="patient-row"
-                                data-status="{{ $patient->is_published ? 'published' : 'draft' }}"
-                                data-name="{{ strtolower($patient->case_title) }}">
-
-                                {{-- Nombre + descripción --}}
-                                <td>
-                                    <div class="patient-name">{{ $patient->case_title }}</div>
-                                    @if($patient->patient_description)
-                                        <div class="patient-desc">{{ $patient->patient_description }}</div>
-                                    @endif
-                                </td>
-
-                                {{-- Modo --}}
-                                <td>
-                                    @if($patient->mode === 'basic')
-                                        <span class="badge badge-secondary">Básico</span>
-                                    @else
-                                        <span class="badge badge-primary">Avanzado</span>
-                                    @endif
-                                </td>
-
-                                {{-- Asignatura --}}
-                                <td>
-                                    <span class="text-muted text-sm">
-                                        {{ $patient->subject?->name ?? '—' }}
-                                    </span>
-                                </td>
-
-                                {{-- Test: tiene preguntas o no --}}
-                                <td>
-                                    @if($patient->hasTest())
-                                        <span class="badge badge-success">
-                                            <i data-lucide="check"></i>
-                                            Con test
-                                        </span>
-                                    @else
-                                        <span class="badge badge-neutral">
-                                            <i data-lucide="minus"></i>
-                                            Sin test
-                                        </span>
-                                    @endif
-                                </td>
-
-                                {{-- Estado --}}
-                                <td>
-                                    @if($patient->is_published)
-                                        <span class="badge badge-success">
-                                            <i data-lucide="globe"></i>
-                                            Publicado
-                                        </span>
-                                    @else
-                                        <span class="badge badge-warning">
-                                            <i data-lucide="clock"></i>
-                                            Borrador
-                                        </span>
-                                    @endif
-                                </td>
-
-                                {{-- Fecha --}}
-                                <td class="text-muted text-sm">
-                                    {{ $patient->created_at->diffForHumans() }}
-                                </td>
-
-                                {{-- Acciones --}}
-                                <td class="actions">
-                                    <div class="row-actions">
-
-                                        {{-- Ver prompt --}}
-                                        <a href="{{ route('teacher.patients.preview', $patient) }}"
-                                           class="btn-action"
-                                           title="Previsualizar prompt">
-                                            <i data-lucide="eye"></i>
-                                        </a>
-
-                                        {{-- Gestionar test --}}
-                                        <a href="{{ route('teacher.patients.test', $patient) }}"
-                                           class="btn-action"
-                                           title="Gestionar test de evaluación">
-                                            <i data-lucide="clipboard-list"></i>
-                                        </a>
-
-                                        {{-- Publicar (solo borradores) --}}
-                                        @if(!$patient->is_published)
-                                            <form action="{{ route('teacher.patients.publish', $patient) }}"
-                                                  method="POST"
-                                                  style="display:inline;">
-                                                @csrf
-                                                <button type="submit"
-                                                        class="btn-action btn-action-success"
-                                                        title="Publicar paciente">
-                                                    <i data-lucide="send"></i>
-                                                </button>
-                                            </form>
-                                        @endif
-
-                                        {{-- Eliminar --}}
-                                        <form action="{{ route('teacher.patients.destroy', [$patient, 'index']) }}"
-                                              method="POST"
-                                              style="display:inline;"
-                                              onsubmit="return confirm('¿Eliminar {{ addslashes($patient->case_title) }}? Esta acción no se puede deshacer.')">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit"
-                                                    class="btn-action btn-action-danger"
-                                                    title="Eliminar paciente">
-                                                <i data-lucide="trash-2"></i>
-                                            </button>
-                                        </form>
-
-                                    </div>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-
-            {{-- Mensaje cuando el filtro no encuentra resultados --}}
-            <div class="patients-empty-filter" id="emptyFilter" style="display: none;">
-                <div class="empty-state" style="padding: 40px;">
-                    <div class="empty-state-icon">
-                        <i data-lucide="search-x"></i>
-                    </div>
-                    <div class="empty-state-title">Sin resultados</div>
-                    <div class="empty-state-text">
-                        No hay pacientes que coincidan con los filtros aplicados.
-                    </div>
-                </div>
-            </div>
-
-        </div>
-
-    @endif
-
-    {{-- ================================================================
-         JS: Filtros y búsqueda en cliente (sin recargar página)
-         ================================================================ --}}
-    <x-slot name="scripts">
-        <script>
-        (function () {
-
-            const searchInput  = document.getElementById('searchInput');
-            const filterTabs   = document.getElementById('filterTabs');
-            const rows         = document.querySelectorAll('.patient-row');
-            const emptyFilter  = document.getElementById('emptyFilter');
-
-            let currentFilter = 'all';
-            let currentSearch = '';
-
-            // --- Aplica filtro + búsqueda ---
-            function applyFilters() {
-                let visible = 0;
-
-                rows.forEach(row => {
-                    const status = row.dataset.status;   // 'published' | 'draft'
-                    const name   = row.dataset.name;     // nombre en minúsculas
-
-                    const matchFilter = currentFilter === 'all' || status === currentFilter;
-                    const matchSearch = name.includes(currentSearch);
-
-                    if (matchFilter && matchSearch) {
-                        row.style.display = '';
-                        visible++;
-                    } else {
-                        row.style.display = 'none';
-                    }
-                });
-
-                // Mostrar mensaje vacío si no hay filas visibles
-                if (emptyFilter) {
-                    emptyFilter.style.display = visible === 0 ? 'block' : 'none';
-                }
-            }
-
-            // --- Tabs de filtro ---
-            if (filterTabs) {
-                filterTabs.querySelectorAll('.filter-tab').forEach(tab => {
-                    tab.addEventListener('click', function () {
-                        filterTabs.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
-                        this.classList.add('active');
-                        currentFilter = this.dataset.filter;
-                        applyFilters();
-                    });
-                });
-            }
-
-            // --- Input de búsqueda ---
-            if (searchInput) {
-                searchInput.addEventListener('input', function () {
-                    currentSearch = this.value.toLowerCase().trim();
-                    applyFilters();
-                });
-            }
-
-        })();
-        </script>
-    </x-slot>
-
+    <x-slot:scripts>
+        <script src="{{ versioned_asset('js/vendor/gsap.min.js') }}" defer></script>
+        <script src="{{ versioned_asset('js/vendor/SplitText.min.js') }}" defer></script>
+        <script src="{{ versioned_asset('js/pages/teacher-patients.js') }}" type="module"></script>
+    </x-slot:scripts>
 </x-layouts.app>

@@ -1,0 +1,131 @@
+/*
+|--------------------------------------------------------------------------
+| Menú de móvil — .mobile-menu
+|--------------------------------------------------------------------------
+|
+| Panel a pantalla completa que baja desde arriba, con el borde inferior en
+| forma de nube. Las opciones quedan en el centro de la pantalla.
+| Marcado en resources/views/components/ui/mobile-menu.blade.php; la
+| animación de entrada y salida la hace js/modules/app-header.js.
+|
+| La nube son varios círculos de radios distintos colgando del borde del
+| panel. Van en rem, así que siguen siendo círculos en cualquier ancho
+| (un SVG estirado los convertiría en óvalos). Se solapan hasta 40rem, que
+| es el ancho máximo en el que existe este menú.
+|
+*/
+
+@layer components {
+
+  .mobile-menu {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    color: var(--ink);
+    background: transparent;
+    border: 0;
+  }
+
+  .mobile-menu::backdrop {
+    background-color: var(--surface-scrim);
+  }
+
+  .mobile-menu__sheet {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 78dvh;
+    background-color: var(--surface-page);
+  }
+
+  .mobile-menu__sheet::after {
+    content: "";
+    position: absolute;
+    top: calc(100% - 1px);
+    left: 0;
+    right: 0;
+    height: 6.5rem;
+    background:
+      radial-gradient(circle at 0% 0,   var(--surface-page) 5rem,    transparent calc(5rem + 1px)),
+      radial-gradient(circle at 20% 0,  var(--surface-page) 3.75rem, transparent calc(3.75rem + 1px)),
+      radial-gradient(circle at 42% 0,  var(--surface-page) 6rem,    transparent calc(6rem + 1px)),
+      radial-gradient(circle at 64% 0,  var(--surface-page) 4rem,    transparent calc(4rem + 1px)),
+      radial-gradient(circle at 84% 0,  var(--surface-page) 5.25rem, transparent calc(5.25rem + 1px)),
+      radial-gradient(circle at 100% 0, var(--surface-page) 3.5rem,  transparent calc(3.5rem + 1px));
+  }
+
+  /* Misma posición que la hamburguesa de la cabecera. Plana, sin relieve
+     (decisión de diseño, 22/10): es la única excepción a los botones */
+  .mobile-menu__close {
+    position: absolute;
+    top: calc((var(--header-height) - 2.75rem) / 2);
+    right: var(--gutter);
+    --btn-bg: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
+
+  .mobile-menu__close:hover,
+  .mobile-menu__close:active {
+    transform: none;
+    box-shadow: none;
+  }
+
+  .mobile-menu__close:focus-visible,
+  .mobile-menu__close:hover:focus-visible {
+    box-shadow: var(--focus-ring);
+  }
+
+  /* Centrado en la pantalla, no en el panel: el panel empieza arriba del
+     todo, así que la mitad de la pantalla cae dentro de él */
+  .mobile-menu__body {
+    position: absolute;
+    top: 50dvh;
+    left: 50%;
+    translate: -50% -50%;
+    display: grid;
+    justify-items: center;
+    gap: var(--space-lg);
+    width: calc(100% - 2 * var(--gutter));
+  }
+
+  .mobile-menu__list {
+    display: grid;
+    gap: var(--space-xs);
+    width: 100%;
+    text-align: center;
+  }
+
+  .mobile-menu__link {
+    display: block;
+    width: 100%;
+    padding: var(--space-2xs) var(--space-sm);
+    font-family: var(--font-heading);
+    font-weight: var(--weight-heading);
+    font-size: var(--display-md);
+    line-height: var(--leading-tight);
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--action);
+    border-radius: var(--radius-md);
+  }
+
+  .mobile-menu__link:hover {
+    color: var(--action-hover);
+  }
+
+  /* Sin destino todavía (B-15) */
+  .mobile-menu__link[aria-disabled="true"] {
+    cursor: default;
+  }
+
+  .mobile-menu__link[aria-disabled="true"]:hover {
+    color: var(--action);
+  }
+
+}

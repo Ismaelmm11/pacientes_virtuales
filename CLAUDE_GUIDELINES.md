@@ -5,8 +5,10 @@
 - PHP 8.2+
 - MySQL/PostgreSQL
 - Blade Templates
-- Vanilla JS / Alpine.js
-- Tailwind CSS / Bootstrap
+- JavaScript sin frameworks (módulos nativos)
+- CSS puro en capas `@layer`, sin Tailwind ni Bootstrap
+
+> **Frontend:** las normas completas están en [`pvirtuales/server/FRONTEND.md`](pvirtuales/server/FRONTEND.md). Accesibilidad obligatoria: **WCAG 2.2 AA**.
 
 ## Arquitectura del Proyecto
 
@@ -26,22 +28,29 @@ app/
 ### Frontend
 ```
 resources/
+├── icons/               # Un SVG por icono
 └── views/
-    ├── components/      # Blade components
-    ├── layouts/         # Layouts base
+    ├── components/
+    │   ├── layouts/     # base, app, landing
+    │   └── ui/          # Componentes Blade (<x-ui.*>)
     └── pages/           # Vistas específicas
 
 public/
-├── css/                 # Archivos CSS compilados/personalizados
-└── js/
-    └── modules/         # JS modularizado
+├── css/                 # Capas: 01-settings … 06-utilities
+├── js/
+│   ├── vendor/          # Librerías de terceros (GSAP)
+│   ├── modules/         # JS reutilizable
+│   └── pages/           # JS de cada pantalla
+├── fonts/               # woff2 autoalojadas
+└── img/
 ```
 
-**IMPORTANTE**: Los archivos CSS y JS deben estar en `public/` para compatibilidad 
-con el servidor de hosting. Referenciar en Blade con `asset()`:
+**IMPORTANTE**: Los archivos CSS y JS deben estar en `public/` para compatibilidad
+con el servidor de hosting. Referenciar en Blade con `versioned_asset()`, que añade
+la versión a la URL para que el navegador no use copias antiguas tras un despliegue:
 ```php
-<link rel="stylesheet" href="{{ asset('css/app.css') }}">
-<script src="{{ asset('js/app.js') }}"></script>
+<link rel="stylesheet" href="{{ versioned_asset('css/05-pages/patients.css') }}">
+<script src="{{ versioned_asset('js/pages/patients.js') }}" type="module"></script>
 ```
 
 ## Convenciones de Código
@@ -54,6 +63,7 @@ con el servidor de hosting. Referenciar en Blade con `asset()`:
 - Variables: `camelCase` (ej: `$userName`)
 - Constantes: `UPPER_SNAKE_CASE`
 - Vistas: `kebab-case` (ej: `user-profile.blade.php`)
+- Clases CSS: BEM (ej: `.card`, `.card__title`, `.card--blue`)
 - Archivos CSS/JS: `kebab-case` (ej: `user-form.css`, `validation-module.js`)
 
 ### Patrones a Aplicar
@@ -78,28 +88,13 @@ public/js/modules/user-handler.js
 
 ## Organización de Assets (CSS/JS)
 
-### Estructura recomendada en public/
-```
-public/
-├── css/
-│   ├── app.css              # Estilos globales
-│   ├── components/          # Estilos de componentes
-│   └── pages/               # Estilos específicos de páginas
-└── js/
-    ├── app.js               # JavaScript global
-    ├── modules/             # Módulos reutilizables
-    │   ├── forms.js
-    │   ├── validation.js
-    │   └── ajax-handler.js
-    └── pages/               # JS específico de páginas
-```
-
 ### Buenas prácticas para Assets
-- Minificar archivos en producción
-- Versionado de assets con `mix()` o `asset()` + query string
-- Cargar JS al final del body cuando sea posible
-- CSS crítico en el head, resto puede ser diferido
-- Usar defer/async en scripts cuando corresponda
+Detalle completo en `pvirtuales/server/FRONTEND.md`.
+- Versionado de assets con `versioned_asset()` (fecha de modificación en la URL)
+- Cada hoja CSS en su propio `<link>` (se descargan en paralelo); nunca `@import`
+- JS como módulos (`type="module"`) o con `defer`, al final del body
+- Sin CDNs: fuentes, iconos y librerías alojados en el proyecto
+- Archivos subidos por usuarios en `storage/app/private`, nunca en `public/`
 
 ## Principios de Código Limpio
 - Single Responsibility Principle

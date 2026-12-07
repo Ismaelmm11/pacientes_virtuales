@@ -1,0 +1,56 @@
+/*
+|--------------------------------------------------------------------------
+| Aviso — .alert
+|--------------------------------------------------------------------------
+|
+| Mensajes de resultado (los flash de sesión 'success' y 'error') y avisos
+| dentro de una pantalla.
+|
+| Sin franja lateral de color: el estado se comunica con el relleno y con
+| el icono, que es más claro y funciona igual en los dos temas.
+|
+| role="status" para éxito e información, role="alert" para errores.
+|
+*/
+
+@layer components {
+
+  .alert {
+    --alert-bg:     var(--surface-sunken);
+    --alert-accent: var(--ink-muted);
+
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-xs);
+    padding: var(--space-sm) var(--space-md);
+
+    font-size: var(--text-sm);
+    line-height: var(--leading-normal);
+    color: var(--ink);
+    background-color: var(--alert-bg);
+    border-radius: var(--radius-lg);
+  }
+
+  .alert__icon {
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-top: 0.1em;
+    flex-shrink: 0;
+    color: var(--alert-accent);
+  }
+
+  .alert__body {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .alert__title {
+    font-weight: var(--weight-text-bold);
+  }
+
+  .alert--success { --alert-bg: var(--success-fill); --alert-accent: var(--success); }
+  .alert--warning { --alert-bg: var(--warning-fill); --alert-accent: var(--warning); }
+  .alert--danger  { --alert-bg: var(--danger-fill);  --alert-accent: var(--danger-soft-ink); }
+  .alert--info    { --alert-bg: var(--info-fill);    --alert-accent: var(--info); }
+
+}

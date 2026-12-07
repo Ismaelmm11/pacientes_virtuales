@@ -1,0 +1,88 @@
+/*
+|--------------------------------------------------------------------------
+| Opciones grandes — .form-choice
+|--------------------------------------------------------------------------
+|
+| Un grupo de radios con forma de tarjeta: título y una línea que explica.
+| El radio real cubre la tarjeta, invisible: teclado y lector intactos.
+| La elegida se rellena con el color de acción y lleva un ✓.
+|
+|   <fieldset class="form-choice">
+|     <legend class="field__label">¿Quién habla?</legend>
+|     <div class="form-choice__options">
+|       <label class="form-choice__option">
+|         <input type="radio" name="x" value="a">
+|         <span class="form-choice__label">Título</span>
+|         <span class="form-choice__text">Explicación</span>
+|       </label>
+|     </div>
+|   </fieldset>
+|
+| Dos columnas por defecto; una pantalla puede cambiar las columnas de
+| .form-choice__options. Lo usan el formulario de paciente y el
+| cuestionario del profesor.
+|
+*/
+
+@layer components {
+
+  .form-choice {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .form-choice__options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-sm);
+    margin-top: var(--space-2xs);
+  }
+
+  .form-choice__option {
+    position: relative;
+    display: grid;
+    gap: var(--space-3xs);
+    padding: var(--space-sm) var(--space-md);
+    background-color: var(--surface-card);
+    border: var(--relief-width) solid var(--relief-edge);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--relief-sm);
+    cursor: pointer;
+  }
+
+  /* El radio real cubre la tarjeta, invisible: teclado y lector intactos */
+  .form-choice__option input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .form-choice__option:has(:checked) {
+    background-color: var(--action-soft);
+    border-color: var(--action);
+  }
+
+  .form-choice__option:has(:focus-visible) {
+    box-shadow: var(--relief-sm), var(--focus-ring);
+  }
+
+  .form-choice__label {
+    font-weight: var(--weight-text-bold);
+  }
+
+  .form-choice__option:has(:checked) .form-choice__label::before {
+    content: "✓ ";
+    color: var(--action-soft-ink);
+  }
+
+  .form-choice__text {
+    font-size: var(--text-sm);
+    color: var(--ink-muted);
+  }
+
+}

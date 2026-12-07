@@ -1,0 +1,37 @@
+/*
+|--------------------------------------------------------------------------
+| Enlace de salto — .skip-link
+|--------------------------------------------------------------------------
+|
+| Primer elemento enfocable de cada página. Invisible hasta que se llega
+| con el tabulador, y permite saltarse la navegación e ir directo al
+| contenido. Imprescindible para quien navega con teclado.
+|
+*/
+
+@layer components {
+
+  .skip-link {
+    position: absolute;
+    inset-inline-start: var(--space-sm);
+    top: var(--space-sm);
+    z-index: var(--z-tooltip);
+    padding: var(--space-2xs) var(--space-sm);
+
+    font-size: var(--text-sm);
+    font-weight: var(--weight-text-bold);
+    color: var(--solid-ink);
+    background-color: var(--solid);
+    border-radius: var(--radius-md);
+    text-decoration: none;
+
+    translate: 0 calc(-100% - var(--space-lg));
+    transition: translate var(--duration-fast) var(--ease-out-quart);
+  }
+
+  .skip-link:focus-visible {
+    translate: 0 0;
+    color: var(--solid-ink);
+  }
+
+}

@@ -1,0 +1,67 @@
+/*
+|--------------------------------------------------------------------------
+| Fuentes — SimulAI
+|--------------------------------------------------------------------------
+|
+| Las tres familias se sirven desde public/fonts en formato woff2.
+|
+| POR QUÉ AUTOALOJADAS Y NO DESDE EL CDN DE GOOGLE:
+|   1. No dependemos de un tercero en producción.
+|   2. Servir Google Fonts desde los servidores de Google transmite la IP
+|      de cada visitante a Google. Un tribunal alemán lo declaró
+|      incumplimiento del RGPD en 2022. Para una plataforma universitaria
+|      española, autoalojar evita el problema.
+|
+| font-display: swap → el texto se pinta de inmediato con la fuente de
+| reserva y cambia al cargar la real. Nunca hay texto invisible.
+|
+| Rutas relativas a este fichero: public/css/02-generic/ → public/fonts/
+|
+*/
+
+@layer generic {
+
+  /* --- Londrina Solid · titulares --------------------------------------
+     Solo existen estos dos pesos. Ver el aviso en tokens.css. */
+
+  @font-face {
+    font-family: "Londrina Solid";
+    src: url("../../fonts/LondrinaSolid-Regular.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  @font-face {
+    font-family: "Londrina Solid";
+    src: url("../../fonts/LondrinaSolid-Black.woff2") format("woff2");
+    font-weight: 900;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  /* --- Fleur De Leah · palabras destacadas ------------------------------
+     Script formal. Solo para una o dos palabras, nunca en mayúsculas y
+     nunca en bloques de texto. */
+
+  @font-face {
+    font-family: "Fleur De Leah";
+    src: url("../../fonts/FleurDeLeah-Regular.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
+
+  /* --- Roboto Mono · cuerpo ---------------------------------------------
+     Fuente variable: un solo fichero cubre todo el rango 100–700, así que
+     usar varios pesos no cuesta ninguna descarga extra. */
+
+  @font-face {
+    font-family: "Roboto Mono";
+    src: url("../../fonts/RobotoMono-VariableFont_wght.woff2") format("woff2");
+    font-weight: 100 700;
+    font-style: normal;
+    font-display: swap;
+  }
+
+}

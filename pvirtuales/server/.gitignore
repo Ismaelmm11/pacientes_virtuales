@@ -27,3 +27,6 @@ Thumbs.db
 
 #Ignorar archivo de test
 /public/index_.php
+# Copias temporales de pantallas para revisarlas (herramientas/pruebas-navegador,
+# F-13): llevan datos de prueba y no deben llegar a producción
+/public/_preview-*.html

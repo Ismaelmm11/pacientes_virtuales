@@ -1,98 +1,29 @@
 {{--
 |--------------------------------------------------------------------------
-| Editar Asignatura
+| Editar una asignatura, sin JavaScript — SubjectController@edit
 |--------------------------------------------------------------------------
 |
-| DATOS RECIBIDOS DEL CONTROLADOR:
-| $subject → Subject a editar
+| Con JavaScript se edita en la propia lista (Mis asignaturas). Esta página
+| es para cuando el JavaScript no carga (Ismael, 02/12): el mismo
+| <x-subject.form> relleno, con un envío normal. Si falta algo, el
+| servidor vuelve aquí con los errores; si va bien, manda a la página de la
+| asignatura. Datos: $subject.
 |
 --}}
-
-
 <x-layouts.app>
+    <x-slot:title>Editar · {{ $subject->name }}</x-slot:title>
 
-    <x-slot name="title">Editar {{ $subject->name }}</x-slot>
+    <x-slot:styles>
+        <link rel="stylesheet" href="{{ versioned_asset('css/05-pages/teacher-subjects.css') }}">
+    </x-slot:styles>
 
-    <x-slot name="styles">
-        <link href="{{ asset('css/create-patient.css') }}" rel="stylesheet">
-    </x-slot>
+    <div class="teacher-subjects teacher-subjects--page">
+        <x-ui.breadcrumbs :items="[
+            ['label' => 'Mi panel', 'href' => route('teacher.dashboard')],
+            ['label' => 'Mis asignaturas', 'href' => route('teacher.subjects.index')],
+            ['label' => 'Editar «' . $subject->name . '»'],
+        ]" />
 
-    <x-slot name="topbar">
-        <div class="topbar">
-            <div class="topbar-left">
-                <div class="topbar-title">Editar Asignatura</div>
-                <div class="topbar-subtitle">{{ $subject->name }}</div>
-            </div>
-            <div class="topbar-right">
-                <a href="{{ route('teacher.subjects.show', $subject) }}" class="btn btn-ghost btn-sm">
-                    <i data-lucide="arrow-left"></i>
-                    Volver
-                </a>
-            </div>
-        </div>
-    </x-slot>
-
-    <form action="{{ route('teacher.subjects.update', $subject) }}" method="POST" class="form">
-        @csrf
-        @method('PUT')
-
-        <div class="cp-section">
-
-            <div class="cp-section-header">
-                <div class="cp-section-icon">
-                    <i data-lucide="book-open"></i>
-                </div>
-                <h2 class="cp-section-title">Datos de la Asignatura</h2>
-            </div>
-            <p class="cp-section-desc">Define la información básica de la asignatura.</p>
-
-            {{-- Nombre --}}
-            <div class="cp-form-group">
-                <div class="cp-label-row">
-                    <label for="name">Nombre <span class="required">*</span></label>
-                </div>
-                <input type="text" id="name" name="name" value="{{ old('name', $subject->name) }}" placeholder="Ej: Semiología Médica"
-                    required>
-                @error('name')
-                    <div class="form-error">{{ $message }}</div>
-                @enderror
-            </div>
-
-            {{-- Código --}}
-            <div class="cp-form-group">
-                <div class="cp-label-row">
-                    <label for="code">Código <span class="required">*</span></label>
-                </div>
-                <input type="text" id="code" name="code" value="{{ old('code', $subject->code) }}" placeholder="Ej: MED-301" required>
-                @error('code')
-                    <div class="form-error">{{ $message }}</div>
-                @enderror
-            </div>
-
-            {{-- Institución --}}
-            <div class="cp-form-group">
-                <div class="cp-label-row">
-                    <label for="institution">Institución <span class="required">*</span></label>
-                </div>
-                <input type="text" id="institution" name="institution" value="{{ old('institution', $subject->institution) }}"
-                    placeholder="Ej: Universidad de Valencia" required>
-                @error('institution')
-                    <div class="form-error">{{ $message }}</div>
-                @enderror
-            </div>
-
-            {{-- Botones --}}
-            <div class="form-actions">
-                <a href="{{ route('teacher.subjects.index') }}" class="btn btn-ghost">
-                    Cancelar
-                </a>
-                <button type="submit" class="btn btn-primary">
-                    <i data-lucide="save"></i>
-                    Guardar cambios
-                </button>
-            </div>
-
-        </div>
-    </form>
-
+        <x-subject.form :subject="$subject" :cancel-href="route('teacher.subjects.index')" />
+    </div>
 </x-layouts.app>

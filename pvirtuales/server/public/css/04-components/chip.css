@@ -1,0 +1,80 @@
+/*
+|--------------------------------------------------------------------------
+| Chip seleccionable — .chip
+|--------------------------------------------------------------------------
+|
+| Opción que se marca y desmarca, como los síntomas del diseño de
+| referencia. Por dentro es un checkbox o radio real: funciona con
+| teclado, con lector de pantalla y se envía en el formulario sin JS.
+|
+| Uso:
+|   <label class="chip">
+|     <input class="chip__input" type="checkbox" name="sintomas[]" value="fiebre">
+|     Fiebre
+|   </label>
+|
+| Con type="radio" se comporta como selección única.
+|
+*/
+
+@layer components {
+
+  .chip {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2xs);
+    min-height: 2.5rem;
+    padding-inline: var(--space-sm);
+
+    font-size: var(--text-sm);
+    font-weight: var(--weight-text-medium);
+    color: var(--ink);
+    background-color: var(--surface-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-full);
+    cursor: pointer;
+    user-select: none;
+
+    transition:
+      background-color var(--duration-fast) var(--ease-out-quart),
+      border-color     var(--duration-fast) var(--ease-out-quart),
+      color            var(--duration-fast) var(--ease-out-quart);
+  }
+
+  .chip:hover {
+    border-color: var(--border-strong);
+  }
+
+  /* El input cubre todo el chip pero es invisible: recibe clic y foco */
+  .chip__input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .chip:has(.chip__input:checked) {
+    color: var(--solid-ink);
+    background-color: var(--solid);
+    border-color: transparent;
+  }
+
+  .chip:has(.chip__input:focus-visible) {
+    box-shadow: var(--focus-ring);
+  }
+
+  .chip:has(.chip__input:disabled) {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* Contenedor de chips con salto de línea automático */
+  .chip-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2xs);
+  }
+
+}

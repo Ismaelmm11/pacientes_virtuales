@@ -1,0 +1,56 @@
+/*
+|--------------------------------------------------------------------------
+| Panel del alumno — resources/views/pages/student/dashboard.blade.php
+|--------------------------------------------------------------------------
+|
+| Una columna centrada: "MIS PACIENTES", la ayuda y las asignaturas como
+| desplegables con relieve (componente .disclosure). Dentro de cada una,
+| sus pacientes (<x-student.patient-item>, sobre <x-patient.item>). Los
+| estilos de asignaturas y pacientes están en 04-components/patient-list.css.
+|
+*/
+
+@layer pages {
+
+  .student-panel {
+    display: grid;
+    gap: var(--space-lg);
+    width: min(48rem, 100% - 2 * var(--gutter));
+    margin-inline: auto;
+    padding-block: var(--space-2xl) var(--space-3xl);
+  }
+
+  /* --- Título y ayuda ---------------------------------------------------- */
+
+  .student-panel__intro {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-2xs);
+    margin-bottom: var(--space-sm);
+    text-align: center;
+  }
+
+  .student-panel__title {
+    font-size: var(--display-lg);
+    text-transform: uppercase;
+    /* Se trocea por palabras para animarlo: sin balance ni kerning, que
+       moverían las letras al deshacer el troceado */
+    text-wrap: wrap;
+    font-kerning: none;
+  }
+
+  .student-panel__help {
+    color: var(--ink-muted);
+  }
+
+  .student-panel__empty {
+    max-width: var(--measure);
+    margin-inline: auto;
+    text-align: center;
+    color: var(--ink-muted);
+  }
+
+  /* Las asignaturas (.subject) y las filas de paciente (.patient) son el
+     componente 04-components/patient-list.css, compartido con el profesor */
+
+}

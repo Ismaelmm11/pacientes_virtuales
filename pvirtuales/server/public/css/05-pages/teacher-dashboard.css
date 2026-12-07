@@ -1,0 +1,134 @@
+/*
+|--------------------------------------------------------------------------
+| Panel del profesor — resources/views/pages/teacher/dashboard.blade.php
+|--------------------------------------------------------------------------
+|
+| Un saludo y cuatro botones gigantes en rejilla 2×2 (uno debajo de otro en
+| pantallas estrechas). Cada botón: relleno pastel de la paleta, relieve,
+| icono grande y el nombre en la tipografía de títulos. Se hunde al
+| pulsarlo, como el resto de botones. Texto siempre en --fill-ink.
+|
+*/
+
+@layer pages {
+
+  .teacher-panel {
+    display: grid;
+    gap: var(--space-xl);
+    width: min(56rem, 100% - 2 * var(--gutter));
+    margin-inline: auto;
+    padding-block: var(--space-2xl) var(--space-3xl);
+  }
+
+  .teacher-panel__title {
+    font-size: var(--display-lg);
+    text-align: center;
+    overflow-wrap: anywhere;
+    /* Se trocea por palabras para animarlo: sin balance ni kerning */
+    text-wrap: wrap;
+    font-kerning: none;
+  }
+
+  .teacher-panel__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-lg);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Los estilos generales separan los <li> seguidos: aquí lo hace el gap */
+  .teacher-panel__grid > li {
+    margin: 0;
+  }
+
+  /* --- Un acceso --------------------------------------------------------- */
+
+  .teacher-access {
+    --access-fill: var(--fill-lavender);
+
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: var(--space-sm);
+    min-height: 16rem;
+    padding: var(--space-lg);
+    text-align: center;
+    text-decoration: none;
+    color: var(--fill-ink);
+    background-color: var(--access-fill);
+    border: var(--relief-width) solid var(--relief-edge);
+    border-radius: var(--radius-2xl);
+    box-shadow: var(--relief-md);
+    transition:
+      transform var(--duration-instant) var(--ease-out-quart),
+      box-shadow var(--duration-instant) var(--ease-out-quart);
+  }
+
+  .teacher-access--lavender { --access-fill: var(--fill-lavender); }
+  .teacher-access--mint     { --access-fill: var(--fill-mint); }
+  .teacher-access--rose     { --access-fill: var(--fill-rose); }
+  .teacher-access--blue     { --access-fill: var(--fill-blue); }
+
+  /* Se acerca a su sombra al pasar por encima y se hunde al pulsar */
+  .teacher-access:hover {
+    color: var(--fill-ink);
+    transform: translate(2px, 2px);
+    box-shadow: var(--relief-sm);
+  }
+
+  .teacher-access:active {
+    transform: translate(var(--relief-offset-md), var(--relief-offset-md));
+    box-shadow: none;
+  }
+
+  /* El anillo de foco se suma al relieve, no lo sustituye */
+  .teacher-access:focus-visible {
+    box-shadow: var(--relief-md), var(--focus-ring);
+  }
+
+  .teacher-access:hover:focus-visible {
+    box-shadow: var(--relief-sm), var(--focus-ring);
+  }
+
+  .teacher-access__icon {
+    width: 4.5rem;
+    height: 4.5rem;
+  }
+
+  .teacher-access__label {
+    font-family: var(--font-heading);
+    font-weight: var(--weight-heading);
+    font-size: var(--display-md);
+    line-height: var(--leading-tight);
+  }
+
+  /* --- Pantallas estrechas ----------------------------------------------- */
+
+  @media (width < 40rem) {
+    .teacher-panel {
+      gap: var(--space-lg);
+      padding-top: var(--space-xl);
+    }
+
+    .teacher-panel__grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-md);
+    }
+
+    .teacher-access {
+      grid-auto-flow: column;
+      justify-content: start;
+      min-height: 6rem;
+      padding: var(--space-md) var(--space-lg);
+      text-align: start;
+    }
+
+    .teacher-access__icon {
+      width: 2.5rem;
+      height: 2.5rem;
+    }
+  }
+
+}

@@ -1,0 +1,99 @@
+/*
+|--------------------------------------------------------------------------
+| Mensajes de una conversación — .msg-list y .msg
+|--------------------------------------------------------------------------
+|
+| Los mensajes entre el alumno y el paciente: en el chat (simulación) y en
+| la transcripción del resultado. Sin foto y con relieve (canto y sombra
+| dura): decisión de diseño de Ismael.
+|
+|   .msg-list       la lista (<ol>), en columna
+|   .msg            un mensaje
+|   .msg--patient   del paciente: a la izquierda, fondo de tarjeta, con su
+|                   nombre en .msg__author
+|   .msg--student   del alumno: a la derecha, relleno lavanda. Su autor va
+|                   en .sr-only ("Tú:"), solo para el lector de pantalla
+|   .msg--new       entra con un pequeño movimiento (los que llegan mientras
+|                   se mira; el historial, quieto)
+|   .msg__text      el texto: respeta los saltos de línea
+|
+| Uso:
+|   <ol class="msg-list">
+|     <li class="msg msg--patient">
+|       <span class="msg__author">Juan Ruiz</span>
+|       <p class="msg__text">Buenas, doctor.</p>
+|     </li>
+|     <li class="msg msg--student">
+|       <span class="sr-only">Tú:</span>
+|       <p class="msg__text">¿Qué le pasa?</p>
+|     </li>
+|   </ol>
+|
+| El texto entra SIEMPRE como texto (Blade {{ }} o textContent), nunca como
+| HTML: lo escribe la IA o el alumno (SEGURIDAD.md, A5).
+|
+*/
+
+@layer components {
+
+  .msg-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .msg {
+    max-inline-size: min(78%, 40rem);
+    padding: var(--space-xs) var(--space-sm);
+    line-height: var(--leading-relaxed);
+    border: var(--relief-width) solid var(--relief-edge);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--relief-sm);
+  }
+
+  /* Los estilos generales separan los <li> seguidos: aquí lo hace el gap */
+  .msg-list > .msg {
+    margin: 0;
+  }
+
+  .msg--patient {
+    align-self: flex-start;
+    background-color: var(--surface-card);
+  }
+
+  .msg--student {
+    align-self: flex-end;
+    color: var(--fill-ink);
+    background-color: var(--fill-lavender);
+  }
+
+  .msg--new {
+    animation: msg-in var(--duration-fast) var(--ease-out-quart);
+  }
+
+  .msg__author {
+    display: block;
+    font-size: var(--text-xs);
+    font-weight: var(--weight-text-bold);
+    letter-spacing: var(--tracking-wide);
+  }
+
+  .msg__text {
+    /* Respeta los saltos de línea y parte las palabras larguísimas */
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  @media (width < 40rem) {
+    .msg { max-inline-size: 90%; }
+  }
+
+  @keyframes msg-in {
+    from { opacity: 0; transform: translateY(0.5rem); }
+    to   { opacity: 1; transform: none; }
+  }
+
+}

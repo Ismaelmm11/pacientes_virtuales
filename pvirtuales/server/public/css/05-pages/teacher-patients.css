@@ -1,0 +1,127 @@
+/*
+|--------------------------------------------------------------------------
+| Pacientes del profesor — resources/views/pages/teacher/patients/index.blade.php
+|--------------------------------------------------------------------------
+|
+| La misma columna que el panel del alumno; las asignaturas y los pacientes
+| son el componente 04-components/patient-list.css. Aquí solo lo propio:
+| el título con el botón grande "Crear" y el menú para elegir la IA de
+| "Simular".
+|
+*/
+
+@layer pages {
+
+  .teacher-patients {
+    display: grid;
+    gap: var(--space-lg);
+    width: min(48rem, 100% - 2 * var(--gutter));
+    margin-inline: auto;
+    padding-block: var(--space-2xl) var(--space-3xl);
+  }
+
+  /* --- Título y "Crear" -------------------------------------------------- */
+
+  .teacher-patients__intro {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-md);
+    margin-bottom: var(--space-sm);
+    text-align: center;
+  }
+
+  .teacher-patients__title {
+    font-size: var(--display-lg);
+    text-transform: uppercase;
+    /* Se trocea por palabras para animarlo: sin balance ni kerning */
+    text-wrap: wrap;
+    font-kerning: none;
+  }
+
+  /* Grande, como lo pidió Ismael */
+  .teacher-patients__create {
+    min-width: min(18rem, 100%);
+    font-size: var(--text-lg);
+  }
+
+  .teacher-patients__empty {
+    max-width: var(--measure);
+    margin-inline: auto;
+    text-align: center;
+    color: var(--ink-muted);
+  }
+
+  /* --- Menú para elegir la IA -------------------------------------------- */
+
+  .ai-menu {
+    position: relative;
+  }
+
+  .ai-menu__toggle {
+    list-style: none;
+  }
+
+  .ai-menu__toggle::-webkit-details-marker {
+    display: none;
+  }
+
+  .ai-menu__chevron {
+    transition: rotate var(--duration-normal) var(--ease-out-quart);
+  }
+
+  .ai-menu[open] .ai-menu__chevron {
+    rotate: 180deg;
+  }
+
+  .ai-menu__panel {
+    position: absolute;
+    z-index: var(--z-overlay);
+    top: calc(100% + var(--space-2xs));
+    left: 0;
+    right: 0;
+    margin: 0;
+    padding: var(--space-3xs);
+    list-style: none;
+    background-color: var(--surface-overlay);
+    border: var(--relief-width) solid var(--relief-edge);
+    border-radius: var(--radius-md);
+    box-shadow: var(--relief-sm);
+  }
+
+  .ai-menu[open] .ai-menu__panel {
+    animation: ai-menu-in var(--duration-fast) var(--ease-out-quart);
+  }
+
+  .ai-menu__panel > li {
+    margin: 0;
+  }
+
+  .ai-menu__item {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding-inline: var(--space-sm);
+    font-weight: var(--weight-text-medium);
+    color: var(--ink);
+    text-decoration: none;
+    border-radius: var(--radius-sm);
+  }
+
+  .ai-menu__item:hover {
+    background-color: var(--action-soft);
+  }
+
+  @keyframes ai-menu-in {
+    from {
+      opacity: 0;
+      translate: 0 calc(var(--space-3xs) * -1);
+    }
+  }
+
+  @media (width < 40rem) {
+    .teacher-patients {
+      padding-top: var(--space-xl);
+    }
+  }
+
+}

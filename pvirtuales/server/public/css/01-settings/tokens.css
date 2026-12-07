@@ -1,0 +1,536 @@
+/*
+|--------------------------------------------------------------------------
+| Tokens de diseño — SimulAI
+|--------------------------------------------------------------------------
+|
+| Sistema de dos niveles:
+|
+|   NIVEL 1 — Primitivos (--p-*)
+|   Los valores en bruto de la paleta y las fuentes. Son el "qué existe".
+|   Las vistas y los componentes NUNCA deben usar estos tokens.
+|
+|   NIVEL 2 — Semánticos (todos los demás)
+|   Describen un ROL, no un color. Son el "para qué sirve".
+|   Esto es lo único que usan los componentes.
+|
+| Cambiar la identidad visual = reescribir el nivel 1 y el bloque semántico.
+| Ninguna otra parte del CSS necesita tocarse.
+|
+| CONTRASTE: todas las parejas de color declaradas aquí están verificadas
+| contra WCAG. El mínimo de texto normal es 4.5:1. Los valores medidos
+| aparecen anotados en cada línea.
+|
+| Formato de color: OKLCH. A diferencia de hex o HSL, en OKLCH una misma
+| luminosidad se percibe igual en cualquier tono, lo que permite construir
+| escalas coherentes y predecir el contraste.
+|
+*/
+
+@layer settings {
+
+  :root {
+
+    /* ======================================================================
+       NIVEL 1 — PRIMITIVOS
+       ====================================================================== */
+
+    /* --- Paleta, fila 1 --------------------------------------------------- */
+    --p-azul-violaceo:      oklch(38.6% 0.218 273.1);  /* #2b1eb5 */
+    --p-azul-aciano:        oklch(62.0% 0.170 269.9);  /* #5f7ceb */
+    --p-azul-brillante:     oklch(66.2% 0.148 248.1);  /* #3a98e8 */
+    --p-turquesa-menta:     oklch(81.3% 0.153 162.5);  /* #4ae0a4 */
+    --p-verde-medio:        oklch(72.7% 0.149 151.7);  /* #51c176 */
+    --p-cian-brillante:     oklch(72.9% 0.126 189.5);  /* #00c0b8 */
+    --p-verde-azulado:      oklch(47.4% 0.084 182.6);  /* #046b60 */
+    --p-azul-pastel:        oklch(85.2% 0.061 227.9);  /* #a5d7ee */
+    --p-lavanda-suave:      oklch(67.3% 0.158 281.7);  /* #8887f4 */
+    --p-violeta-gris:       oklch(39.2% 0.061 298.9);  /* #4a3e62 */
+
+    /* --- Paleta, fila 2 --------------------------------------------------- */
+    --p-granate:            oklch(31.1% 0.095  20.4);  /* #57161b */
+    --p-rojo-ladrillo:      oklch(44.9% 0.154  24.4);  /* #982226 */
+    --p-rojo-coral:         oklch(65.6% 0.196  25.6);  /* #f1524e */
+    --p-ocre-mostaza:       oklch(69.0% 0.130  74.7);  /* #ca8e2d */
+    --p-crema-arena:        oklch(86.2% 0.037  82.2);  /* #ded0b7 */
+    --p-marron-topo:        oklch(67.2% 0.057  64.8);  /* #af8f71 */
+    --p-azul-marino:        oklch(43.7% 0.110 265.5);  /* #344e8e */
+    --p-petroleo:           oklch(55.2% 0.099 220.0);  /* #097f9a */
+    --p-azul-celeste:       oklch(75.8% 0.096 242.0);  /* #78b8e8 */
+    --p-verde-agua:         oklch(89.5% 0.044 192.8);  /* #bce6e4 */
+
+    /* --- Paleta, fila 3 --------------------------------------------------- */
+    --p-verde-hierba:       oklch(52.7% 0.160 138.6);  /* #317f0a */
+    --p-verde-salvia:       oklch(60.4% 0.058 138.4);  /* #708a68 */
+    --p-menta-palido:       oklch(90.1% 0.069 159.0);  /* #b8edce */
+    --p-cian-suave:         oklch(80.9% 0.095 202.3);  /* #6ed3db */
+    --p-azul-pizarra:       oklch(59.2% 0.062 235.8);  /* #59849e */
+    --p-azul-lavanda:       oklch(72.2% 0.075 271.5);  /* #94a3d5 */
+    --p-purpura-medio:      oklch(54.4% 0.114 299.7);  /* #7a5fa8 */
+    --p-malva-gris:         oklch(73.4% 0.037 350.3);  /* #bca0ac */
+    --p-gris-medio:         oklch(73.9% 0.006 239.9);  /* #a7abae */
+    --p-gris-carbon:        oklch(50.6% 0.004 354.8);  /* #676465 */
+
+    /* --- Derivados ------------------------------------------------------- */
+    /* El ocre original da 2.70 sobre el fondo claro: no vale como texto.
+       Esta versión oscurecida da 5.37 y sí pasa. */
+    --p-ocre-oscuro:        oklch(52.0% 0.115  74.7);  /* #8f5d00 */
+    /* El petróleo original da 4.44 sobre el fondo: se queda a las puertas
+       del 4.5 de WCAG AA. Esta versión da 4.60. */
+    --p-petroleo-oscuro:    oklch(54.4% 0.099 220.0);
+
+    /* --- Neutros ---------------------------------------------------------
+       Escala tintada: azulada en los claros (el fondo blanco/azul que
+       pide el diseño) y violeta en los oscuros (derivada de
+       --p-violeta-gris). Nunca hay negro ni blanco puros salvo n-00. */
+    --p-n-00:               oklch(100.0% 0.000   0);   /* #ffffff */
+    --p-n-05:               oklch( 98.4% 0.005 250);   /* #f7fafd */
+    --p-n-10:               oklch( 96.4% 0.010 250);   /* #eef4fa */
+    --p-n-20:               oklch( 92.5% 0.015 255);   /* #e0e7f0 */
+    --p-n-30:               oklch( 87.0% 0.018 262);
+    --p-n-40:               oklch( 78.0% 0.020 270);
+    --p-n-50:               oklch( 66.0% 0.024 280);
+    --p-n-60:               oklch( 55.0% 0.030 288);
+    --p-n-70:               oklch( 45.0% 0.038 292);   /* #555269 */
+    --p-n-80:               oklch( 35.0% 0.051 296);   /* #3d3552 */
+    --p-n-90:               oklch( 27.6% 0.035 299);   /* #2a2437 */
+    --p-n-95:               oklch( 23.0% 0.029 296);   /* #1e1a29 */
+    --p-n-98:               oklch( 20.9% 0.033 294);   /* #191526 */
+    --p-n-99:               oklch( 19.4% 0.026 298);   /* #16121f */
+
+    /* --- Familias tipográficas -------------------------------------------
+       Las tres se sirven desde public/fonts en woff2. Ver 02-generic/fonts.css */
+    --p-font-display: "Londrina Solid", "Trebuchet MS", ui-rounded, sans-serif;
+    --p-font-script:  "Fleur De Leah", "Brush Script MT", cursive;
+    --p-font-body:    "Roboto Mono", ui-monospace, "Cascadia Mono", "Consolas", monospace;
+
+    /* --- Pesos reales disponibles ----------------------------------------
+       AVISO: Londrina Solid solo existe en 400 y 900. Pedir 500, 600 o 700
+       hace que el navegador sintetice una negrita falsa y deformada.
+       Usar siempre estos tokens, nunca un número suelto. */
+    --p-weight-display:      400;
+    --p-weight-accent:       600;
+    --p-weight-display-max:  900;
+    --p-weight-body:         400;
+    --p-weight-body-medium:  500;
+    --p-weight-body-bold:    700;
+
+
+    /* ======================================================================
+       NIVEL 2 — SEMÁNTICOS · TEMA CLARO (por defecto)
+       ====================================================================== */
+
+    /* --- Superficies ------------------------------------------------------ */
+    --surface-page:      var(--p-n-05);   /* fondo general de la aplicación */
+    --surface-card:      var(--p-n-00);   /* tarjetas y contenedores neutros */
+    --surface-sunken:    var(--p-n-10);   /* zonas hundidas, cabeceras de tabla */
+    --surface-overlay:   var(--p-n-00);   /* modales y desplegables */
+    /* Velo detrás de un panel a pantalla completa (menú de móvil) */
+    --surface-scrim:     oklch(20.9% 0.033 294 / 0.35);
+
+    /* --- Bordes ----------------------------------------------------------- */
+    --border-subtle:     var(--p-n-20);   /* 1.19 sobre el fondo */
+    --border-strong:     var(--p-n-30);
+    /* Borde de los campos de formulario. WCAG 1.4.11 exige 3:1 al contorno
+       que identifica un control; --border-strong solo da 1.48.
+       3.24 sobre tarjeta · 3.09 sobre fondo · 3.0 sobre hundido */
+    --border-control:    oklch(63.0% 0.025 265);
+    --border-focus:      var(--p-azul-violaceo);
+    /* Línea separadora marcada (la del 80 % de la ficha del paciente) */
+    --border-rule:       var(--p-n-98);
+
+    /* --- Tinta ------------------------------------------------------------ */
+    --ink:               var(--p-n-98);   /* 17.07 · texto principal */
+    --ink-muted:         var(--p-n-80);   /* 10.98 · texto secundario */
+    --ink-subtle:        var(--p-n-70);   /*  7.19 · metadatos, hints */
+    --ink-inverse:       var(--p-n-05);   /* texto sobre superficies oscuras */
+
+    /* --- Acción principal -------------------------------------------------- */
+    --action:            var(--p-azul-violaceo);  /* 10.28 sobre el fondo */
+    --action-hover:      oklch(33.0% 0.205 273.1);
+    --action-ink:        var(--p-n-00);            /* 10.75 sobre la acción */
+    --action-soft:       oklch(94.0% 0.030 273.1); /* relleno tenue del mismo tono */
+    --action-soft-ink:   var(--p-azul-violaceo);   /*  8.99 sobre --action-soft */
+
+    /* "Virtuales" del logotipo de la cabecera. Es un logotipo: sin mínimo
+       de contraste (WCAG 1.4.3), aunque da 10.28 sobre el fondo */
+    --brand-accent:      var(--action);
+
+    /* --- Acción sólida ----------------------------------------------------
+       El botón "negro" del diseño de referencia, pero con tono violeta
+       dentro. Nunca negro puro. */
+    --solid:             var(--p-n-99);
+    --solid-hover:       var(--p-n-90);
+    --solid-ink:         var(--p-n-05);            /* 17.58 */
+
+    /* --- Rellenos de tarjeta ----------------------------------------------
+       El color vive AQUÍ, nunca en el texto. Sobre cualquiera de estos seis
+       se escribe siempre con --fill-ink. Todos verificados por encima de 7:1. */
+    --fill-rose:         var(--p-malva-gris);   /*  7.45 */
+    --fill-lavender:     var(--p-azul-lavanda); /*  7.20 */
+    --fill-blue:         var(--p-azul-pastel);  /* 11.53 */
+    --fill-mint:         var(--p-menta-palido); /* 13.64 */
+    --fill-aqua:         var(--p-verde-agua);   /* 13.26 */
+    --fill-cyan:         var(--p-cian-suave);   /* 10.21 */
+    --fill-ink:          var(--p-n-98);
+
+    /* --- Personajes (caritas y bocadillo del chat) ------------------------
+       La piel es el pastel de la asignatura y NO cambia con el tema: en
+       oscuro, los rellenos de tarjeta se oscurecen y la carita apenas se veía
+       (decisión de Ismael, 25/11). El canto y los trazos los calcula
+       simulation.css a partir de la piel: en oscuro, un tono apagado de su
+       mismo color, nunca blanco. */
+    --character-rose:     var(--p-malva-gris);
+    --character-lavender: var(--p-azul-lavanda);
+    --character-blue:     var(--p-azul-pastel);
+    --character-mint:     var(--p-menta-palido);
+    --character-aqua:     var(--p-verde-agua);
+    --character-cyan:     var(--p-cian-suave);
+
+    /* --- Estados ----------------------------------------------------------
+       El token *-ink es para texto e iconos; el *-fill solo para fondos. */
+    --success:           var(--p-verde-hierba);   /* 4.81 */
+    --success-fill:      var(--p-menta-palido);
+    --danger:            var(--p-rojo-ladrillo);  /* 7.74 */
+    --danger-fill:       oklch(92.0% 0.040 24.4);
+    --danger-soft-ink:   var(--p-rojo-ladrillo);  /* 6.30 sobre --danger-fill */
+    --warning:           var(--p-ocre-oscuro);    /* 5.37 */
+    --warning-fill:      var(--p-crema-arena);
+    --info:              var(--p-petroleo-oscuro); /* 4.60 */
+    --info-fill:         var(--p-verde-agua);
+
+    /* --- Estado de un paciente para el alumno (insignia romboide) ---------
+       Rellenos de color fuerte con su propia tinta. Son los mismos en los
+       dos temas: la insignia se lee como una pieza de color con canto, no
+       depende del fondo. Contraste de la tinta sobre el relleno:
+         disponible   blanco sobre azul violáceo   10.75
+         en curso     blanco sobre petróleo         4.66
+         en revisión  tinta sobre ocre mostaza      6.3
+         terminado    tinta sobre verde medio       7.9                   */
+    --status-available:      var(--p-azul-violaceo);
+    --status-available-ink:  var(--p-n-00);
+    --status-progress:       var(--p-petroleo);
+    --status-progress-ink:   var(--p-n-00);
+    --status-review:         var(--p-ocre-mostaza);
+    --status-review-ink:     var(--p-n-98);
+    --status-done:           var(--p-verde-medio);
+    --status-done-ink:       var(--p-n-98);
+
+    /* --- Colores de gráfica -----------------------------------------------
+       Serie categórica para las analíticas de resultados. Ordenada para
+       que dos series contiguas nunca se confundan. */
+    --chart-1:           var(--p-azul-violaceo);
+    --chart-2:           var(--p-cian-brillante);
+    --chart-3:           var(--p-ocre-mostaza);
+    --chart-4:           var(--p-purpura-medio);
+    --chart-5:           var(--p-verde-hierba);
+    --chart-6:           var(--p-rojo-coral);
+    --chart-7:           var(--p-azul-pizarra);
+    --chart-8:           var(--p-marron-topo);
+
+
+    /* ======================================================================
+       TIPOGRAFÍA
+       ====================================================================== */
+
+    /* --- Familias por rol -------------------------------------------------- */
+    --font-heading:       var(--p-font-display);  /* títulos y encabezados */
+    --font-accent:        var(--p-font-script);   /* una o dos palabras destacadas */
+    --font-text:          var(--p-font-body);     /* todo lo demás */
+
+    /* --- Pesos por rol ----------------------------------------------------- */
+    --weight-heading:      var(--p-weight-display-max);  /* 900 */
+    --weight-heading-soft: var(--p-weight-display);      /* 400 */
+    --weight-text:         var(--p-weight-body);         /* 400 */
+    --weight-accent:       var(--p-weight-accent);       /* 600 */
+    --weight-text-medium:  var(--p-weight-body-medium);  /* 500 */
+    --weight-text-bold:    var(--p-weight-body-bold);    /* 700 */
+
+    /* --- Escala de texto (Roboto Mono) ------------------------------------
+       La mono se percibe más grande que una sans al mismo tamaño, por eso
+       la base es 15px y no 16px. */
+    --text-2xs:   0.6875rem;  /* 11px · etiquetas diminutas */
+    --text-xs:    0.75rem;    /* 12px · metadatos */
+    --text-sm:    0.8125rem;  /* 13px · texto de apoyo, celdas densas */
+    --text-base:  0.9375rem;  /* 15px · cuerpo por defecto */
+    --text-lg:    1.0625rem;  /* 17px · entradilla */
+    --text-xl:    1.25rem;    /* 20px · subtítulo */
+
+    /* --- Escala de display (Londrina Solid) -------------------------------
+       Fluida: crece con el ancho de la ventana sin saltos bruscos. */
+    --display-sm: clamp(1.5rem,  1.25rem + 1.25vw, 2rem);
+    --display-md: clamp(2rem,    1.50rem + 2.50vw, 3rem);
+    --display-lg: clamp(2.75rem, 2.00rem + 3.75vw, 4.5rem);
+    --display-xl: clamp(3.5rem,  2.50rem + 5.00vw, 6rem);
+
+    /* --- Escala ornamental (Fleur De Leah) --------------------------------
+       Los scripts tienen un tamaño efectivo pequeño: siempre por encima
+       del display al que acompañan. */
+    --script-md:  clamp(2.5rem, 1.75rem + 3.75vw, 4rem);
+    --script-lg:  clamp(3.5rem, 2.25rem + 6.25vw, 6.5rem);
+
+    /* --- Interlineado ------------------------------------------------------ */
+    --leading-tight:   1.05;  /* titulares en Londrina */
+    --leading-snug:    1.35;  /* subtítulos */
+    --leading-normal:  1.65;  /* cuerpo en mono: necesita aire */
+    --leading-relaxed: 1.8;   /* prosa larga: transcripciones, chat */
+
+    /* --- Espaciado entre letras -------------------------------------------- */
+    --tracking-tight:  -0.01em;
+    --tracking-normal:  0;
+    --tracking-wide:    0.04em;
+    --tracking-caps:    0.08em;  /* imprescindible en versalitas */
+
+    /* --- Medida de línea ---------------------------------------------------
+       La mono es ancha: 62ch equivale a las ~70ch recomendadas en sans. */
+    --measure:       62ch;
+    --measure-short: 45ch;
+
+
+    /* ======================================================================
+       ESPACIADO · escala de 4px
+       ====================================================================== */
+    --space-3xs:  0.25rem;  /*  4px */
+    --space-2xs:  0.5rem;   /*  8px */
+    --space-xs:   0.75rem;  /* 12px */
+    --space-sm:   1rem;     /* 16px */
+    --space-md:   1.5rem;   /* 24px */
+    --space-lg:   2rem;     /* 32px */
+    --space-xl:   3rem;     /* 48px */
+    --space-2xl:  4rem;     /* 64px */
+    --space-3xl:  6rem;     /* 96px */
+
+    /* Margen lateral mínimo garantizado en cualquier ancho */
+    --gutter: clamp(1rem, 0.5rem + 2vw, 2.5rem);
+
+
+    /* ======================================================================
+       FORMA
+       ====================================================================== */
+    --radius-sm:   0.5rem;   /*  8px · campos, badges */
+    --radius-md:   0.75rem;  /* 12px · botones */
+    --radius-lg:   1rem;     /* 16px · tarjetas */
+    --radius-xl:   1.5rem;   /* 24px · tarjetas grandes, modales */
+    --radius-2xl:  2rem;     /* 32px · bloques destacados */
+    --radius-full: 9999px;
+
+    /* --- Sombras ----------------------------------------------------------
+       Tintadas hacia el violeta de la tinta, nunca negro puro: una sombra
+       negra sobre un fondo azulado se ve sucia. */
+    --shadow-xs: 0 1px 2px  oklch(20.9% 0.033 294 / 0.06);
+    --shadow-sm: 0 2px 8px  oklch(20.9% 0.033 294 / 0.08);
+    --shadow-md: 0 8px 24px oklch(20.9% 0.033 294 / 0.10);
+    --shadow-lg: 0 16px 40px oklch(20.9% 0.033 294 / 0.14);
+
+    /* --- Relieve ----------------------------------------------------------
+       La seña de identidad de la aplicación, sacada del botón "Acceder" de
+       la portada: canto de tinta y sombra dura, sin difuminar. Lo llevan
+       los botones y los contenedores principales. Un elemento pulsable se
+       "hunde" al pulsarlo: se desplaza hacia su sombra y la sombra encoge.
+       Tamaño en px a propósito: es un borde y una sombra, no texto. */
+    --relief-width:     2px;
+    --relief-edge:      var(--p-n-98);
+    --relief-offset-sm: 3px;   /* botones, píldoras */
+    --relief-offset-md: 5px;   /* tarjetas y acordeones */
+    --relief-sm: var(--relief-offset-sm) var(--relief-offset-sm) 0 0 var(--relief-edge);
+    --relief-md: var(--relief-offset-md) var(--relief-offset-md) 0 0 var(--relief-edge);
+    /* Estado intermedio al pasar el ratón: casi hundido */
+    --relief-hover: 1px 1px 0 0 var(--relief-edge);
+
+
+    /* ======================================================================
+       MOVIMIENTO
+       ====================================================================== */
+
+    /* Curvas de desaceleración exponencial. Sin rebote ni elástico:
+       envejecen mal y llaman la atención sobre la animación en sí. */
+    --ease-out-cubic: cubic-bezier(0.33, 1, 0.68, 1);   /* la más suave: desplegables */
+    --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+    --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-out-expo:  cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-in-out:    cubic-bezier(0.65, 0, 0.35, 1);
+    /* Arranca suave y sale rápido: para lo que se va de la pantalla (la
+       lámina de la transición al descubrir la página nueva) */
+    --ease-in-quart:  cubic-bezier(0.5, 0, 0.75, 0);
+
+    /* Las salidas van al 75% de la duración de la entrada. */
+    --duration-instant: 120ms;  /* pulsación de botón */
+    --duration-fast:    200ms;  /* hover, cambio de estado */
+    --duration-normal:  320ms;  /* apertura de panel */
+    --duration-slow:    500ms;  /* entrada de página */
+
+    /* ======================================================================
+       PROFUNDIDAD · una sola escala para toda la aplicación
+       ====================================================================== */
+    --z-base:      0;
+    --z-sticky:   100;
+    --z-header:   200;
+    --z-drawer:   300;
+    --z-overlay:  400;
+    --z-modal:    500;
+    --z-toast:    600;
+    --z-tooltip:  700;
+
+    /* ======================================================================
+       ESTRUCTURA
+       ====================================================================== */
+    /* Sin barra lateral (decisión del 20/10): el menú va en la cabecera */
+    --header-height:          4.5rem;
+    --content-max:            85rem;
+
+    /* Anillo de foco. Un solo token para toda la aplicación. */
+    --focus-ring: 0 0 0 3px var(--surface-page), 0 0 0 5px var(--border-focus);
+
+    color-scheme: light;
+  }
+
+
+  /* ========================================================================
+     TEMA OSCURO
+     ========================================================================
+     Se define dos veces a propósito:
+       1. Por preferencia del sistema, salvo que el usuario haya forzado claro.
+       2. Por atributo explícito, para que el selector manual gane siempre.
+     Solo se redefinen los tokens semánticos. Los primitivos no cambian.
+     ======================================================================== */
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --surface-page:    var(--p-n-99);
+      --surface-card:    var(--p-n-95);
+      --surface-sunken:  oklch(16.5% 0.024 298);
+      --surface-overlay: var(--p-n-90);
+      --surface-scrim:   oklch(0% 0 0 / 0.55);
+
+      --border-subtle:   oklch(32.0% 0.030 298);
+      --border-strong:   oklch(42.0% 0.035 298);
+      --border-control:  oklch(54.0% 0.035 298);  /* 3.3 tarjeta · 3.6 fondo */
+      --border-focus:    var(--p-lavanda-suave);
+      /* En oscuro el canto es casi negro y la línea no se vería: gris
+         medio, visible pero sin llegar a blanco */
+      --border-rule:     var(--p-n-50);
+
+      --ink:             var(--p-n-05);   /* 17.58 */
+      --ink-muted:       var(--p-n-20);   /* 14.76 */
+      --ink-subtle:      var(--p-n-40);
+      --ink-inverse:     var(--p-n-99);
+
+      --action:          var(--p-lavanda-suave);  /* 5.97 */
+      --action-hover:    oklch(75.0% 0.140 281.7);
+      --action-ink:      var(--p-n-99);           /* 5.97 */
+      --action-soft:     oklch(30.0% 0.070 281.7);
+      --action-soft-ink: oklch(86.0% 0.080 281.7);  /* 8.89. La lavanda daba 4.50 */
+
+      --solid:           var(--p-n-05);
+      --solid-hover:     var(--p-n-20);
+      --solid-ink:       var(--p-n-99);
+
+      /* En oscuro los pastel serían cegadores: los rellenos pasan a ser
+         versiones apagadas del mismo tono, con la tinta clara encima. */
+      --fill-rose:       oklch(32.0% 0.030 350.3);
+      --fill-lavender:   oklch(32.0% 0.045 271.5);
+      --fill-blue:       oklch(32.0% 0.040 227.9);
+      --fill-mint:       oklch(32.0% 0.045 159.0);
+      --fill-aqua:       oklch(32.0% 0.035 192.8);
+      --fill-cyan:       oklch(32.0% 0.045 202.3);
+      --fill-ink:        var(--p-n-05);
+
+      --success:         var(--p-turquesa-menta);  /* 10.96 */
+      --success-fill:    oklch(30.0% 0.060 162.5);
+      --danger:          var(--p-rojo-coral);      /*  5.31 */
+      --danger-fill:     oklch(30.0% 0.075  25.6);
+      --danger-soft-ink: oklch(75.0% 0.150  25.6);  /* 5.93. El coral daba 4.06 */
+      --warning:         var(--p-ocre-mostaza);    /*  6.50 */
+      --warning-fill:    oklch(30.0% 0.055  74.7);
+      --info:            var(--p-azul-celeste);    /*  8.61 */
+      --info-fill:       oklch(30.0% 0.045 242.0);
+
+      --chart-1:         var(--p-lavanda-suave);
+      --chart-2:         var(--p-turquesa-menta);
+      --chart-3:         var(--p-ocre-mostaza);
+      --chart-4:         var(--p-azul-lavanda);
+      --chart-5:         var(--p-verde-medio);
+      --chart-6:         var(--p-rojo-coral);
+      --chart-7:         var(--p-azul-celeste);
+      --chart-8:         var(--p-crema-arena);
+
+      --shadow-xs: 0 1px 2px  oklch(0% 0 0 / 0.30);
+      --shadow-sm: 0 2px 8px  oklch(0% 0 0 / 0.40);
+      --shadow-md: 0 8px 24px oklch(0% 0 0 / 0.50);
+      --shadow-lg: 0 16px 40px oklch(0% 0 0 / 0.60);
+
+      /* Canto más oscuro que el fondo, nunca claro: un borde blanco sobre
+         fondo oscuro se ve fantasmal (decisión de diseño) */
+      --relief-edge:     oklch(10.0% 0.020 298);
+
+      color-scheme: dark;
+    }
+  }
+
+  /* Selector manual. Repite el bloque para ganar a la media query en
+     ambos sentidos: forzar oscuro con el sistema en claro y al revés. */
+  :root[data-theme="dark"] {
+    --surface-page:    var(--p-n-99);
+    --surface-card:    var(--p-n-95);
+    --surface-sunken:  oklch(16.5% 0.024 298);
+    --surface-overlay: var(--p-n-90);
+    --surface-scrim:   oklch(0% 0 0 / 0.55);
+
+    --border-subtle:   oklch(32.0% 0.030 298);
+    --border-strong:   oklch(42.0% 0.035 298);
+    --border-control:  oklch(54.0% 0.035 298);
+    --border-focus:    var(--p-lavanda-suave);
+    --border-rule:     var(--p-n-50);
+
+    --ink:             var(--p-n-05);
+    --ink-muted:       var(--p-n-20);
+    --ink-subtle:      var(--p-n-40);
+    --ink-inverse:     var(--p-n-99);
+
+    --action:          var(--p-lavanda-suave);
+    --action-hover:    oklch(75.0% 0.140 281.7);
+    --action-ink:      var(--p-n-99);
+    --action-soft:     oklch(30.0% 0.070 281.7);
+    --action-soft-ink: oklch(86.0% 0.080 281.7);
+
+    --solid:           var(--p-n-05);
+    --solid-hover:     var(--p-n-20);
+    --solid-ink:       var(--p-n-99);
+
+    --fill-rose:       oklch(32.0% 0.030 350.3);
+    --fill-lavender:   oklch(32.0% 0.045 271.5);
+    --fill-blue:       oklch(32.0% 0.040 227.9);
+    --fill-mint:       oklch(32.0% 0.045 159.0);
+    --fill-aqua:       oklch(32.0% 0.035 192.8);
+    --fill-cyan:       oklch(32.0% 0.045 202.3);
+    --fill-ink:        var(--p-n-05);
+
+    --success:         var(--p-turquesa-menta);
+    --success-fill:    oklch(30.0% 0.060 162.5);
+    --danger:          var(--p-rojo-coral);
+    --danger-fill:     oklch(30.0% 0.075  25.6);
+    --danger-soft-ink: oklch(75.0% 0.150  25.6);
+    --warning:         var(--p-ocre-mostaza);
+    --warning-fill:    oklch(30.0% 0.055  74.7);
+    --info:            var(--p-azul-celeste);
+    --info-fill:       oklch(30.0% 0.045 242.0);
+
+    --chart-1:         var(--p-lavanda-suave);
+    --chart-2:         var(--p-turquesa-menta);
+    --chart-3:         var(--p-ocre-mostaza);
+    --chart-4:         var(--p-azul-lavanda);
+    --chart-5:         var(--p-verde-medio);
+    --chart-6:         var(--p-rojo-coral);
+    --chart-7:         var(--p-azul-celeste);
+    --chart-8:         var(--p-crema-arena);
+
+    --shadow-xs: 0 1px 2px  oklch(0% 0 0 / 0.30);
+    --shadow-sm: 0 2px 8px  oklch(0% 0 0 / 0.40);
+    --shadow-md: 0 8px 24px oklch(0% 0 0 / 0.50);
+    --shadow-lg: 0 16px 40px oklch(0% 0 0 / 0.60);
+
+    --relief-edge:     oklch(10.0% 0.020 298);
+
+    color-scheme: dark;
+  }
+
+}

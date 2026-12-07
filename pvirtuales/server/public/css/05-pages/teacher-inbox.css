@@ -1,0 +1,63 @@
+/*
+|--------------------------------------------------------------------------
+| Por corregir — pages/teacher/consultations/index
+|--------------------------------------------------------------------------
+|
+| La columna, el título y las asignaturas como en "Mis pacientes"
+| (04-components/patient-list.css); las pestañas en 04-components/tabs.css.
+| Aquí solo lo propio:
+|
+|   .item-group   un paciente dentro de su asignatura, con sus alumnos
+|   .item-row       un alumno: iniciales (o la nota), nombre, cuándo
+|                    entregó y el botón
+|   .empty-state     "Todo al día"
+|
+*/
+
+@layer pages {
+
+  .teacher-inbox {
+    display: grid;
+    gap: var(--space-lg);
+    width: min(48rem, 100% - 2 * var(--gutter));
+    margin-inline: auto;
+    padding-block: var(--space-lg) var(--space-3xl);
+  }
+
+  .teacher-inbox__intro {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+  }
+
+  .teacher-inbox__title {
+    font-size: var(--display-lg);
+    text-transform: uppercase;
+    /* Se trocea por palabras para animarlo: sin balance ni kerning */
+    text-wrap: wrap;
+    font-kerning: none;
+  }
+
+  .teacher-inbox__panels {
+    display: grid;
+    gap: var(--space-2xl);
+  }
+
+  .teacher-inbox__panel {
+    display: grid;
+    gap: var(--space-lg);
+  }
+
+  .teacher-inbox__panel[hidden] {
+    display: none;
+  }
+
+  .teacher-inbox__heading {
+    font-size: var(--display-sm);
+  }
+
+  .teacher-inbox__help {
+    font-size: var(--text-sm);
+    color: var(--ink-muted);
+  }
+}

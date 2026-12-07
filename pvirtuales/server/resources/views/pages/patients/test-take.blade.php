@@ -1,301 +1,221 @@
 {{--
 |--------------------------------------------------------------------------
-| Test de Evaluación — Vista del Alumno (una pregunta a la vez)
+| Cuestionario del alumno — QuestionController@take
 |--------------------------------------------------------------------------
 |
-| El alumno responde las preguntas de una en una con navegación prev/next.
-| Soporta tres tipos: opción múltiple, verdadero/falso y pregunta abierta.
+| Después de finalizar la consulta, el alumno responde las preguntas del
+| paciente. Pantalla principal: llega y se va con la transición.
+|
+|   Izquierda   una pregunta cada vez: el enunciado en una tarjeta con
+|               "Marcar para revisar" y debajo las respuestas (opción
+|               múltiple, verdadero/falso o texto libre). Anterior y
+|               Siguiente; en la última, "Finalizar cuestionario"
+|   Derecha     columna fija con un cuadradito por pregunta: raya verde si
+|               está respondida, relleno ocre si está marcada. Debajo,
+|               "Finalizar cuestionario". En pantallas estrechas va bajo la
+|               cabecera, plegada tras un botón "Preguntas · 2 de 5"
+|
+| Finalizar abre una ventana que avisa de las preguntas sin responder o
+| marcadas y deja ir a ellas; si se confirma, se envía igual (decisión de
+| Ismael, 25/11). Vuelve al panel con la nota o "en corrección".
+|
+| Datos (CONTRATO-DATOS.md, sección 4):
+|   $patient    el paciente (solo se usa case_title e id)
+|   $questions  preguntas ya elegidas y barajadas por el servidor
+|   $attempt    el intento (su id separa lo guardado en el navegador)
+|
+| SEGURIDAD: $questions son modelos completos, con correct_answer y las
+| explicaciones. Aquí solo se escriben el enunciado y las opciones; nada
+| más llega al HTML.
+|
+| Sin JavaScript se ven todas las preguntas seguidas y un botón de enviar
+| al final. Comportamiento en js/pages/quiz.js; estilos en
+| css/05-pages/quiz.css.
 |
 --}}
+@use('App\Models\Question')
+
+@php
+    $total = $questions->count();
+    $letters = range('A', 'Z');
+@endphp
+
 <x-layouts.app>
+    <x-slot:title>Cuestionario · {{ $patient->case_title }}</x-slot:title>
 
-    <x-slot name="title">Cuestionario — {{ $patient->case_title }}</x-slot>
+    <x-slot:styles>
+        <link rel="stylesheet" href="{{ versioned_asset('css/05-pages/quiz.css') }}">
+    </x-slot:styles>
 
-    <x-slot name="styles">
-    <link href="{{ asset('css/dashboard.css') }}" rel="stylesheet">
-    <link href="{{ asset('css/modal.css') }}" rel="stylesheet">
-    <link href="{{ asset('css/patient-test-take.css') }}" rel="stylesheet">   {{-- añadir --}}
-</x-slot>
+    <div class="quiz" data-quiz data-storage-key="simulai-quiz-{{ $attempt->id }}">
 
-
-    <x-slot name="topbar">
-        <div class="topbar">
-            <div class="topbar-left">
-                <div class="topbar-title">Cuestionario de Evaluación</div>
-                <div class="topbar-subtitle">{{ $patient->case_title }}</div>
-            </div>
+        <div class="quiz__intro">
+            <p class="quiz__kicker">Cuestionario</p>
+            <h1 class="quiz__title">{{ $patient->case_title }}</h1>
         </div>
-    </x-slot>
 
-    <div class="dashboard-content">
-
-        @if($questions->isEmpty())
-            <div class="empty-state">
-                <i data-lucide="clipboard-x"></i>
-                <p>Este paciente no tiene preguntas de evaluación configuradas.</p>
-                <a href="{{ route('student.patients.index') }}" class="btn btn-primary">Volver a Pacientes</a>
+        @if ($total === 0)
+            <div class="quiz__empty">
+                <p>Este paciente todavía no tiene preguntas. Avisa a tu profesor.</p>
+                <a class="btn btn--primary" href="{{ route('student.dashboard') }}" data-transition-title="Mis pacientes">Volver a mis pacientes</a>
             </div>
         @else
-
-            @php $totalQ = $questions->count(); @endphp
-
-            <form action="{{ route('student.patients.test.submit', $patient) }}" method="POST" id="testForm">
+            <form
+                class="quiz__layout"
+                id="quiz-form"
+                method="POST"
+                action="{{ route('student.patients.test.submit', $patient) }}"
+                data-transition-title="Mis pacientes"
+                data-quiz-form
+            >
                 @csrf
 
-                {{-- Barra de progreso superior --}}
-                <div class="tt-progress-wrap">
-                    <div class="tt-progress-fill" id="ttProgressFill"></div>
-                </div>
+                {{-- Columna de preguntas. La muestra el JS: sin él no hace falta --}}
+                <aside class="quiz-nav" aria-label="Preguntas del cuestionario" data-quiz-nav hidden>
+                    <button
+                        class="btn btn--block quiz-nav__toggle"
+                        type="button"
+                        aria-expanded="false"
+                        aria-controls="quiz-nav-panel"
+                        data-quiz-nav-toggle
+                    >
+                        <span>Preguntas · <span data-quiz-position>1 de {{ $total }}</span></span>
+                        <x-ui.icon name="chevron-down" class="quiz-nav__chevron" />
+                    </button>
 
-                {{-- Cabecera: contador + flechas de navegación --}}
-                <div class="tt-header">
-                    <div class="tt-header-meta">
-                        <span class="tt-subject">{{ $patient->case_title }}</span>
-                        <div class="tt-question-count">
-                            Pregunta <span id="ttCurrentNum">1</span> de {{ $totalQ }}
-                            <span class="badge badge-secondary tt-pct-badge" id="ttPctBadge">
-                                {{ round(100 / $totalQ) }}%
-                            </span>
-                        </div>
-                    </div>
-                    <div class="tt-nav-arrows">
-                        <button type="button" class="tt-nav-btn" id="ttPrev" disabled>
-                            <i data-lucide="chevron-left"></i>
+                    <div class="quiz-nav__panel" id="quiz-nav-panel">
+                        <p class="quiz-nav__heading" aria-hidden="true">Preguntas</p>
+
+                        <ol class="quiz-nav__list">
+                            @foreach ($questions as $index => $question)
+                                <li>
+                                    <button class="quiz-nav__item" type="button" data-quiz-goto="{{ $index }}">
+                                        {{ $index + 1 }}
+                                    </button>
+                                </li>
+                            @endforeach
+                        </ol>
+
+                        <ul class="quiz-nav__legend" aria-hidden="true">
+                            <li><span class="quiz-nav__sample quiz-nav__sample--answered"></span>Respondida</li>
+                            <li><span class="quiz-nav__sample quiz-nav__sample--flagged"></span>Marcada</li>
+                            <li><span class="quiz-nav__sample quiz-nav__sample--current"></span>Actual</li>
+                        </ul>
+
+                        <button class="btn btn--primary btn--block quiz-nav__finish" type="button" data-quiz-finish>
+                            Finalizar cuestionario
                         </button>
-                        <button type="button" class="tt-nav-btn" id="ttNext" {{ $totalQ <= 1 ? 'disabled' : '' }}>
-                            <i data-lucide="chevron-right"></i>
-                        </button>
                     </div>
-                </div>
+                </aside>
 
-                {{-- Slides de preguntas --}}
-                @foreach($questions as $index => $question)
-                    <div class="tt-slide {{ $index === 0 ? 'tt-slide--active' : '' }}" data-index="{{ $index }}">
+                <div class="quiz__questions">
+                    @foreach ($questions as $index => $question)
+                        @php
+                            $number = $index + 1;
+                            $titleId = "quiz-q{$question->id}-title";
+                            $name = "answers[{$question->id}]";
+                        @endphp
 
-                        {{-- Tarjeta con el enunciado --}}
-                        <div class="tt-question-card">
-                            <div class="tt-question-badges">
-                                <span class="badge badge-secondary">{{ $question->type_label }}</span>
-                                @if($question->is_required)
-                                    <span class="badge badge-warning">Obligatoria</span>
+                        <section class="quiz-question" aria-labelledby="{{ $titleId }}" data-quiz-question data-question-id="{{ $question->id }}">
+
+                            <div class="quiz-question__card">
+                                <div class="quiz-question__meta">
+                                    <p class="quiz-question__count">Pregunta {{ $number }} de {{ $total }}</p>
+                                    <button class="btn btn--ghost btn--sm quiz-question__flag" type="button" aria-pressed="false" data-quiz-flag hidden>
+                                        Marcar para revisar
+                                    </button>
+                                </div>
+                                <h2 class="quiz-question__text" id="{{ $titleId }}" tabindex="-1">{{ $question->question_text }}</h2>
+                            </div>
+
+                            @if ($question->question_type === Question::TYPE_OPEN_ENDED)
+                                <div class="field quiz-question__open">
+                                    <label class="field__label" for="quiz-q{{ $question->id }}-answer">Tu respuesta</label>
+                                    <textarea
+                                        class="textarea"
+                                        id="quiz-q{{ $question->id }}-answer"
+                                        name="{{ $name }}"
+                                        rows="6"
+                                        placeholder="Escribe tu respuesta…"
+                                        data-quiz-input
+                                    ></textarea>
+                                </div>
+                            @else
+                                @php
+                                    $choices = $question->question_type === Question::TYPE_TRUE_FALSE
+                                        ? [['value' => 'true', 'letter' => 'V', 'text' => 'Verdadero'], ['value' => 'false', 'letter' => 'F', 'text' => 'Falso']]
+                                        : collect($question->options ?? [])->values()->map(fn ($option, $i) => [
+                                            'value' => $option, 'letter' => $letters[$i] ?? $i + 1, 'text' => $option,
+                                        ])->all();
+                                @endphp
+
+                                <fieldset class="quiz-options">
+                                    <legend class="sr-only">Respuestas a la pregunta {{ $number }}</legend>
+                                    @foreach ($choices as $choice)
+                                        <label class="quiz-option">
+                                            <input class="quiz-option__input" type="radio" name="{{ $name }}" value="{{ $choice['value'] }}" data-quiz-input>
+                                            <span class="quiz-option__letter" aria-hidden="true">{{ $choice['letter'] }}</span>
+                                            <span class="quiz-option__text">{{ $choice['text'] }}</span>
+                                        </label>
+                                    @endforeach
+                                </fieldset>
+                            @endif
+
+                            {{-- Solo con JavaScript y cuando la pregunta tiene respuesta --}}
+                            <button class="btn btn--ghost btn--sm quiz-question__clear" type="button" data-quiz-clear hidden>
+                                <x-ui.icon name="x" />
+                                Limpiar respuesta
+                            </button>
+
+                            <div class="quiz-question__nav" data-quiz-step hidden>
+                                @if ($index > 0)
+                                    <button class="btn btn--ghost" type="button" data-quiz-prev>
+                                        <x-ui.icon name="arrow-left" />
+                                        Anterior
+                                    </button>
+                                @endif
+                                @if ($number < $total)
+                                    <button class="btn btn--primary quiz-question__next" type="button" data-quiz-next>
+                                        Siguiente
+                                        <x-ui.icon name="arrow-right" />
+                                    </button>
+                                @else
+                                    <button class="btn btn--primary quiz-question__next" type="button" data-quiz-finish>
+                                        Finalizar cuestionario
+                                    </button>
                                 @endif
                             </div>
-                            <p class="tt-question-text">{{ $question->question_text }}</p>
-                        </div>
+                        </section>
+                    @endforeach
 
-                        {{-- Opciones de respuesta --}}
-                        @if($question->question_type === \App\Models\Question::TYPE_MULTIPLE_CHOICE)
-                            <div class="tt-options">
-                                @foreach($question->options as $optIndex => $option)
-                                    @php $letter = chr(65 + $optIndex); @endphp
-                                    <label class="tt-option">
-                                        <input type="radio" name="answers[{{ $question->id }}]" value="{{ $option }}"
-                                            class="tt-option-input">
-                                        <span class="tt-option-letter">{{ $letter }}</span>
-                                        <span class="tt-option-text">{{ $option }}</span>
-                                        <span class="tt-option-check">
-                                            <i data-lucide="check"></i>
-                                        </span>
-                                    </label>
-                                @endforeach
-                            </div>
-
-                        @elseif($question->question_type === \App\Models\Question::TYPE_TRUE_FALSE)
-                            <div class="tt-options tt-options--tf">
-                                <label class="tt-option">
-                                    <input type="radio" name="answers[{{ $question->id }}]" value="true" class="tt-option-input">
-                                    <span class="tt-option-letter">V</span>
-                                    <span class="tt-option-text">Verdadero</span>
-                                    <span class="tt-option-check"><i data-lucide="check"></i></span>
-                                </label>
-                                <label class="tt-option">
-                                    <input type="radio" name="answers[{{ $question->id }}]" value="false" class="tt-option-input">
-                                    <span class="tt-option-letter">F</span>
-                                    <span class="tt-option-text">Falso</span>
-                                    <span class="tt-option-check"><i data-lucide="check"></i></span>
-                                </label>
-                            </div>
-
-                        @else
-                            {{-- Pregunta abierta --}}
-                            <div class="tt-open-answer">
-                                <textarea name="answers[{{ $question->id }}]" rows="5" class="tt-textarea"
-                                    placeholder="Escribe tu respuesta aquí..."></textarea>
-                            </div>
-                        @endif
-
+                    {{-- Solo sin JavaScript: con él se envía desde "Finalizar cuestionario" --}}
+                    <div class="quiz__plain-submit" data-quiz-plain-submit>
+                        <button class="btn btn--primary btn--lg" type="submit">Enviar cuestionario</button>
                     </div>
-                @endforeach
-
-                {{-- Pie con botón de envío (solo visible en la última pregunta) --}}
-                <div class="tt-footer" id="ttFooter">
-                    <button type="button" id="btnSubmitTest" class="btn btn-primary btn-lg tt-submit-btn">
-                        <i data-lucide="send"></i>
-                        Enviar Cuestionario
-                    </button>
-
                 </div>
-
             </form>
+
+            <x-ui.dialog
+                id="quiz-finish"
+                title="¿Finalizar el cuestionario?"
+                text="Cuando lo envíes no podrás cambiar tus respuestas."
+                data-quiz-dialog
+            >
+                <div class="quiz-summary" data-quiz-summary></div>
+
+                <x-slot:actions>
+                    <button class="btn btn--ghost" type="button" data-dialog-cancel autofocus>Seguir respondiendo</button>
+                    <button class="btn btn--primary" type="button" data-quiz-confirm>Enviar cuestionario</button>
+                </x-slot:actions>
+            </x-ui.dialog>
         @endif
 
-
-        {{-- Modal de confirmación de envío --}}
-        <div class="sim-modal-overlay" id="submitModal">
-            <div class="sim-modal">
-                <div class="sim-modal-icon">
-                    <i data-lucide="send" style="width:26px;height:26px;"></i>
-                </div>
-                <div class="sim-modal-title">Enviar cuestionario</div>
-                <div class="sim-modal-body">
-                    ¿Estás seguro de que quieres enviar el cuestionario?<br>
-                    <strong>No podrás modificar tus respuestas.</strong>
-                </div>
-                <div class="sim-modal-actions">
-                    <button type="button" class="btn btn-ghost" id="btnCancelSubmit">Cancelar</button>
-                    <button type="button" class="btn btn-primary" id="btnConfirmSubmit">
-                        <i data-lucide="check"></i>
-                        Confirmar envío
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        {{-- Modal de aviso: preguntas sin responder --}}
-        <div class="sim-modal-overlay" id="incompleteModal">
-            <div class="sim-modal">
-                <div class="sim-modal-icon" style="background: rgba(231,76,60,0.12); color: var(--color-danger);">
-                    <i data-lucide="alert-circle" style="width:26px;height:26px;"></i>
-                </div>
-                <div class="sim-modal-title">Preguntas sin responder</div>
-                <div class="sim-modal-body">
-                    Debes responder <strong>todas las preguntas</strong> antes de enviar el cuestionario.
-                </div>
-                <div class="sim-modal-actions">
-                    <button type="button" class="btn btn-primary" id="btnCloseIncomplete">
-                        Entendido
-                    </button>
-                </div>
-            </div>
-        </div>
-
+        {{-- Avisos para el lector de pantalla (al marcar o desmarcar) --}}
+        <p class="sr-only" role="status" data-quiz-announcer></p>
     </div>
 
-    <script>
-        (function () {
-            const totalQuestions = {{ $questions->count() }};
-            if (totalQuestions === 0) return;
-
-            let current = 0;
-
-            const slides = document.querySelectorAll('.tt-slide');
-            const prevBtn = document.getElementById('ttPrev');
-            const nextBtn = document.getElementById('ttNext');
-            const currentNum = document.getElementById('ttCurrentNum');
-            const pctBadge = document.getElementById('ttPctBadge');
-            const footer = document.getElementById('ttFooter');
-            const progressFill = document.getElementById('ttProgressFill');
-
-            function goTo(index) {
-                slides[current].classList.remove('tt-slide--active');
-                current = index;
-                slides[current].classList.add('tt-slide--active');
-
-                currentNum.textContent = current + 1;
-                const pct = Math.round(((current + 1) / totalQuestions) * 100);
-                pctBadge.textContent = pct + '%';
-                progressFill.style.width = pct + '%';
-
-                prevBtn.disabled = (current === 0);
-                nextBtn.disabled = (current === totalQuestions - 1);
-
-                if (current === totalQuestions - 1) {
-                    footer.classList.add('tt-footer--visible');
-                } else {
-                    footer.classList.remove('tt-footer--visible');
-                }
-
-                if (typeof lucide !== 'undefined') lucide.createIcons();
-            }
-
-            prevBtn.addEventListener('click', () => { if (current > 0) goTo(current - 1); });
-            nextBtn.addEventListener('click', () => { if (current < totalQuestions - 1) goTo(current + 1); });
-
-            // Marcar opción seleccionada visualmente
-            document.querySelectorAll('.tt-option-input').forEach(function (input) {
-                input.addEventListener('change', function () {
-                    var name = this.name;
-                    document.querySelectorAll('input[name="' + name + '"]').forEach(function (i) {
-                        i.closest('.tt-option').classList.remove('tt-option--selected');
-                    });
-                    this.closest('.tt-option').classList.add('tt-option--selected');
-                });
-            });
-
-            goTo(0);
-        })();
-
-        // Validar que todas las preguntas están respondidas
-        function getPrimeraNoRespondida() {
-            const slides = document.querySelectorAll('.tt-slide');
-            const totalQuestions = {{ $questions->count() }};
-            document.querySelectorAll('.tt-question-card--error').forEach(el => {
-                el.classList.remove('tt-question-card--error');
-            });
-            for (let i = 0; i < totalQuestions; i++) {
-                const slide = slides[i];
-                const textarea = slide.querySelector('.tt-textarea');
-                if (textarea) {
-                    if (textarea.value.trim() === '') return i;
-                } else {
-                    if (!slide.querySelector('.tt-option-input:checked')) return i;
-                }
-            }
-            return -1;
-        }
-
-        // Modal de confirmación de envío
-        const submitModal = document.getElementById('submitModal');
-        const btnSubmit = document.getElementById('btnSubmitTest');
-        const btnCancel = document.getElementById('btnCancelSubmit');
-        const btnConfirm = document.getElementById('btnConfirmSubmit');
-        const testForm = document.getElementById('testForm');
-
-
-        btnCancel.addEventListener('click', () => {
-            submitModal.classList.remove('active');
-        });
-
-        btnConfirm.addEventListener('click', () => {
-            testForm.submit();
-        });
-
-        // Cerrar al hacer clic en el fondo
-        submitModal.addEventListener('click', (e) => {
-            if (e.target === submitModal) submitModal.classList.remove('active');
-        });
-
-        btnSubmit.addEventListener('click', () => {
-            const noRespondida = getPrimeraNoRespondida();
-            if (noRespondida !== -1) {
-                incompleteModal.classList.add('active');
-                if (typeof lucide !== 'undefined') lucide.createIcons();
-                return;
-            }
-            submitModal.classList.add('active');
-            if (typeof lucide !== 'undefined') lucide.createIcons();
-        });
-
-        const incompleteModal = document.getElementById('incompleteModal');
-        const btnCloseIncomplete = document.getElementById('btnCloseIncomplete');
-
-        btnCloseIncomplete.addEventListener('click', () => incompleteModal.classList.remove('active'));
-        incompleteModal.addEventListener('click', (e) => {
-            if (e.target === incompleteModal) incompleteModal.classList.remove('active');
-        });
-
-
-
-    </script>
-
+    <x-slot:scripts>
+        <script src="{{ versioned_asset('js/vendor/gsap.min.js') }}" defer></script>
+        <script src="{{ versioned_asset('js/pages/quiz.js') }}" type="module"></script>
+    </x-slot:scripts>
 </x-layouts.app>

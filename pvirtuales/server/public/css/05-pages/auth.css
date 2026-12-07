@@ -1,0 +1,180 @@
+/*
+|--------------------------------------------------------------------------
+| Crear la cuenta — pages/auth/register
+|--------------------------------------------------------------------------
+|
+| Con el aspecto de la entrada (05-pages/home.css), sin su animación: el
+| título "PACIENTES Virtuales" y una tarjeta con un 6 % del color de
+| acción y su borde (en la entrada, del color de "Virtuales" que se
+| sortea; aquí, fijo). El botón, como "Entrar": letra del título, relieve.
+|
+*/
+
+@layer pages {
+
+  .auth {
+    --auth-accent: var(--action);
+    --border-focus: var(--auth-accent);
+
+    display: grid;
+    justify-items: center;
+    gap: var(--space-lg);
+    width: min(40rem, 100% - 2 * var(--gutter));
+    margin-inline: auto;
+    padding-block: var(--space-2xl) var(--space-3xl);
+  }
+
+  /* --- Título --------------------------------------------------------- */
+
+  .auth__logo {
+    display: grid;
+    justify-items: center;
+    max-width: none;
+    line-height: 1;
+  }
+
+  .auth__logo-main {
+    font-family: var(--font-heading);
+    font-weight: var(--weight-heading);
+    font-size: clamp(3.5rem, 9vw, 5.5rem);
+    line-height: 0.9;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--ink);
+  }
+
+  .auth__logo-accent {
+    margin-top: -0.36em;
+    font-family: var(--font-accent);
+    font-size: clamp(4rem, 10.5vw, 6.25rem);
+    color: var(--auth-accent);
+  }
+
+  /* --- Tarjeta -------------------------------------------------------- */
+
+  .auth-card {
+    display: grid;
+    gap: var(--space-md);
+    width: 100%;
+    padding: var(--space-lg) clamp(1.25rem, 4vw, 2.5rem);
+    background-color: color-mix(in oklch, var(--auth-accent) 6%, var(--surface-card));
+    border: 2px solid var(--auth-accent);
+    border-radius: var(--radius-xl);
+  }
+
+  .auth-card__title {
+    font-family: var(--font-text);
+    font-size: var(--text-lg);
+    font-weight: var(--weight-text-bold);
+    letter-spacing: var(--tracking-caps);
+    line-height: var(--leading-snug);
+    text-align: center;
+    text-transform: uppercase;
+  }
+
+  .auth-card__invite {
+    max-width: none;
+    margin-top: calc(-1 * var(--space-xs));
+    text-align: center;
+    color: var(--ink-muted);
+  }
+
+  .auth-card__invite strong {
+    color: var(--ink);
+  }
+
+  .auth-card__errors {
+    margin: var(--space-2xs) 0 0;
+  }
+
+  .auth-card__errors a {
+    color: inherit;
+  }
+
+  .auth-card__row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-md);
+  }
+
+  @media (width < 34rem) {
+    .auth-card__row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .auth-card__why {
+    margin-top: calc(-1 * var(--space-xs));
+  }
+
+  /* El email no se cambia: se ve como dato, no como campo para rellenar */
+  .auth-card .input[readonly] {
+    color: var(--ink-muted);
+    background-color: var(--surface-sunken);
+  }
+
+  .auth-card .input {
+    caret-color: var(--auth-accent);
+  }
+
+  .auth-card .input:focus:not([aria-invalid="true"]) {
+    box-shadow: 0 0 0 3px color-mix(in oklch, var(--auth-accent) 22%, transparent);
+  }
+
+  /* --- Botón, como "Entrar" de la entrada ------------------------------ */
+
+  .auth-card__submit {
+    justify-self: center;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.85rem;
+    margin-top: var(--space-2xs);
+    padding: 0 2rem;
+    font-family: var(--font-heading);
+    font-weight: var(--weight-heading-soft);
+    font-size: 1.35rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--action-ink);
+    background-color: var(--auth-accent);
+    border: var(--relief-width) solid var(--relief-edge);
+    border-radius: 6px;
+    box-shadow: 4px 4px 0 0 var(--relief-edge);
+    cursor: pointer;
+    transition:
+      transform  var(--duration-instant) var(--ease-out-quart),
+      box-shadow var(--duration-instant) var(--ease-out-quart);
+  }
+
+  .auth-card__submit:hover {
+    transform: translate(3px, 3px);
+    box-shadow: 1px 1px 0 0 var(--relief-edge);
+  }
+
+  .auth-card__submit:active {
+    transform: translate(4px, 4px);
+    box-shadow: none;
+  }
+
+  .auth-card__submit:focus-visible {
+    box-shadow: 4px 4px 0 0 var(--relief-edge), var(--focus-ring);
+  }
+
+  .auth-card__submit[aria-disabled="true"] {
+    cursor: progress;
+  }
+
+  .auth-card__note {
+    max-width: none;
+    font-size: var(--text-sm);
+    text-align: center;
+    color: var(--ink-muted);
+  }
+
+  .auth-card__note a {
+    font-weight: var(--weight-text-bold);
+    color: var(--ink);
+  }
+}

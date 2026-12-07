@@ -1,0 +1,385 @@
+/*
+|--------------------------------------------------------------------------
+| Portada e inicio de sesión — resources/views/pages/index.blade.php
+|--------------------------------------------------------------------------
+|
+| Tamaños y espacios del título, la descripción y el botón tomados tal cual
+| del diseño original. Colores y fuentes, de los tokens.
+|
+| Dos estados en .hero[data-state]: "intro" (portada) y "login" (formulario).
+| El título es común a los dos y no se mueve al cambiar.
+|
+| Capas visuales:
+|   z 0  → .crowd    (canvas fijo a pantalla completa, detrás de todo)
+|   z 1  → .hero     (marco, título, introducción o formulario)
+|   z 2  → selector de tema
+|
+*/
+
+@layer pages {
+
+  .home {
+    min-height: 100dvh;
+    overflow-x: clip;
+  }
+
+  .home main {
+    position: relative;
+    z-index: 1;
+    min-height: 100dvh;
+  }
+
+  /* Mismo sitio que ocupaba el panel de controles del original */
+  .landing-theme-switch {
+    position: fixed;
+    top: 1.5rem;
+    right: 1.5rem;
+    z-index: 2;
+  }
+
+  /* --- Bloque central ---------------------------------------------------- */
+
+  /*
+  | Color que depende de la paleta sorteada (lo asigna home.js):
+  |   --hero-accent    → "Virtuales" y relleno del botón (el mismo color)
+  |   --hero-cta-ink   → texto del botón
+  | Valores por defecto para cuando no hay JavaScript.
+  */
+  .hero {
+    --hero-accent:   var(--action);
+    --hero-cta-ink:  var(--action-ink);
+    --hero-cta-bg:   var(--hero-accent);
+    /* Borde y sombra del botón: tinta en claro */
+    --hero-cta-edge: var(--ink);
+  }
+
+  /* En oscuro la tinta es clara y el borde saldría blanco. Se usa una
+     versión profunda del propio acento: mantiene el relieve del botón sin
+     destacar más que él. */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .hero {
+      --hero-cta-edge: color-mix(in oklch, var(--hero-accent) 45%, black);
+    }
+  }
+
+  :root[data-theme="dark"] .hero {
+    --hero-cta-edge: color-mix(in oklch, var(--hero-accent) 45%, black);
+  }
+
+  .hero {
+    /* Por encima de la multitud: el canvas va después en el HTML y sin
+       esto se pintaría encima del texto */
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: min(48.75rem, calc(100% - 2 * var(--gutter)));
+    margin-inline: auto;
+    padding-top: 4.5rem;
+    padding-bottom: var(--space-xl);
+    text-align: center;
+    line-height: 1;
+  }
+
+  /* Solo se ve el bloque del estado actual */
+  .hero[data-state="intro"] .hero__login,
+  .hero[data-state="login"] .hero__intro {
+    display: none;
+  }
+
+  /* --- Título ------------------------------------------------------------ */
+
+  .hero__title {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    /* La base pone balance en los h1; con SplitText desordena las letras */
+    text-wrap: wrap;
+  }
+
+  .hero__title-main {
+    display: block;
+    font-family: var(--font-heading);
+    font-weight: var(--weight-heading);
+    font-size: clamp(4.5rem, 10vw, 8rem);
+    line-height: 0.9;
+    letter-spacing: normal;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--ink);
+    filter: drop-shadow(var(--shadow-sm));
+    /* Al partir en letras se pierde el kerning: así no salta al terminar */
+    font-kerning: none;
+  }
+
+  .hero__title-accent {
+    display: block;
+    position: relative;
+    z-index: 2;
+    margin-top: -0.36em;
+    font-family: var(--font-accent);
+    font-weight: var(--weight-text);
+    font-size: clamp(5rem, 12vw, 9rem);
+    line-height: 1;
+    color: var(--hero-accent);
+    filter: drop-shadow(0 3px 8px color-mix(in oklch, var(--hero-accent) 28%, transparent));
+    transition: color var(--duration-normal) var(--ease-out-quart);
+  }
+
+  /* --- Introducción ------------------------------------------------------ */
+
+  .hero__intro {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    /* Como el original: 30% del ancho con tope de 780px. En pantallas
+       estrechas no baja de 26rem salvo que no quepa. */
+    width: min(48.75rem, 100%, max(30vw, 26rem));
+  }
+
+  .hero__description {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    margin-top: 1rem;
+    /* Halo del color del fondo: despega las letras de los personajes que
+       pasan por detrás sin tapar la ilustración con una mancha */
+    text-shadow:
+      0 0 0.35em var(--surface-page),
+      0 0 0.7em var(--surface-page),
+      0 0 1.2em var(--surface-page);
+  }
+
+  .hero__lead,
+  .hero__text {
+    max-width: none;
+  }
+
+  .hero__lead {
+    font-weight: var(--weight-text-bold);
+    font-size: clamp(0.95rem, 2vw, 1.15rem);
+    line-height: 1.4;
+    color: var(--ink);
+  }
+
+  .hero__text {
+    font-weight: var(--weight-text);
+    font-size: clamp(0.85rem, 1.8vw, 0.95rem);
+    line-height: 1.45;
+    color: var(--ink-muted);
+  }
+
+  /* --- Botón neobrutalista ----------------------------------------------
+     Relleno = el mismo color que "Virtuales" (ver .hero arriba).
+     El texto usa una tinta FIJA (no la del tema): en oscuro la tinta normal
+     se vuelve clara y no se leería sobre el relleno.
+     Borde y sombra: tinta en claro, acento profundo en oscuro.
+     Contrastes en css/01-settings/illustration.css. */
+
+  .hero__cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 2.85rem;
+    margin-top: 1.5rem;
+    padding: 0 2rem;
+
+    font-family: var(--font-heading);
+    font-weight: var(--weight-heading-soft);
+    font-size: 1.35rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-decoration: none;
+    white-space: nowrap;
+
+    color: var(--hero-cta-ink);
+    background-color: var(--hero-cta-bg);
+    border: var(--relief-width) solid var(--hero-cta-edge);
+    border-radius: 6px;
+    box-shadow: 4px 4px 0 0 var(--hero-cta-edge);
+
+    transition:
+      transform        var(--duration-instant) var(--ease-out-quart),
+      box-shadow       var(--duration-instant) var(--ease-out-quart),
+      background-color var(--duration-normal)  var(--ease-out-quart),
+      border-color     var(--duration-normal)  var(--ease-out-quart);
+  }
+
+  .hero__cta:hover {
+    color: var(--hero-cta-ink);
+    transform: translate(3px, 3px);
+    box-shadow: 1px 1px 0 0 var(--hero-cta-edge);
+  }
+
+  .hero__cta:active {
+    transform: translate(4px, 4px);
+    box-shadow: 0 0 0 0 var(--hero-cta-edge);
+  }
+
+  .hero__cta:focus-visible {
+    box-shadow: 4px 4px 0 0 var(--hero-cta-edge), var(--focus-ring);
+  }
+
+  /* --- Marco del formulario ---------------------------------------------
+     SVG del tamaño de .hero. home.js mide el título y el formulario y
+     traza dos líneas que salen de los lados del título y se juntan abajo,
+     más un relleno detrás de los campos. Los trazados se dibujan con
+     DrawSVG. */
+
+  .hero__frame {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .hero__frame-line {
+    fill: none;
+    stroke: var(--hero-accent);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: stroke var(--duration-normal) var(--ease-out-quart);
+  }
+
+  /* Fondo del formulario: tarjeta con un 6% del color de "Virtuales", para
+     que se distinga del fondo de la página. Con un 8% el borde de foco de la
+     paleta pastel bajaría de 3:1 (WCAG 1.4.11). */
+  .hero {
+    --hero-card: color-mix(in oklch, var(--hero-accent) 6%, var(--surface-card));
+  }
+
+  .hero__frame-fill {
+    fill: var(--hero-card);
+    transition: fill var(--duration-normal) var(--ease-out-quart);
+  }
+
+  /* --- Formulario de acceso ---------------------------------------------- */
+
+  .hero__login {
+    /* El foco de los campos toma el color de "Virtuales" */
+    --border-focus: var(--hero-accent);
+
+    position: relative;
+    z-index: 1;
+    /* Más ancho que el título: así quedan tramos de línea visibles a sus
+       lados y se aprecia que el título "corta" el borde */
+    width: min(100%, 44rem);
+    padding: var(--space-md) clamp(1.25rem, 4vw, 2.5rem) var(--space-lg);
+    line-height: var(--leading-normal);
+    text-align: start;
+  }
+
+  /* Sin JavaScript no hay marco dibujado: el formulario lleva un borde
+     normal para que siga pareciendo una tarjeta */
+  :root:not(.js) .hero__login {
+    margin-top: var(--space-md);
+    background-color: var(--hero-card);
+    border: 2px solid var(--hero-accent);
+    border-radius: var(--radius-xl);
+  }
+
+  /* Los campos con el ancho de un formulario normal, centrados en el marco */
+  .login {
+    display: grid;
+    gap: var(--space-sm);
+    max-width: 24rem;
+    margin-inline: auto;
+  }
+
+  .login__title {
+    font-family: var(--font-text);
+    font-size: var(--text-lg);
+    font-weight: var(--weight-text-bold);
+    letter-spacing: var(--tracking-caps);
+    line-height: var(--leading-snug);
+    text-align: center;
+    text-transform: uppercase;
+    color: var(--ink);
+  }
+
+  /* Campo activo: borde, halo y cursor del color de "Virtuales".
+     Contraste del borde con la tarjeta ≥ 3:1 con las cuatro paletas. */
+  .login .input {
+    caret-color: var(--hero-accent);
+  }
+
+  /* "Mantener la sesión iniciada" marcada con el mismo color. El navegador
+     elige solo un tic claro u oscuro para que se lea sobre él */
+  .login .check input {
+    accent-color: var(--hero-accent);
+  }
+
+  /* Los campos con error conservan su halo rojo */
+  .login .input:focus:not([aria-invalid="true"]) {
+    box-shadow: 0 0 0 3px color-mix(in oklch, var(--hero-accent) 22%, transparent);
+  }
+
+  .login__submit {
+    justify-self: center;
+    margin-top: var(--space-2xs);
+  }
+
+  .login__note {
+    max-width: none;
+    font-size: var(--text-xs);
+    text-align: center;
+    color: var(--ink-muted);
+  }
+
+  .login__back {
+    justify-self: center;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    /* Diana táctil de 44px aunque el texto sea pequeño (WCAG 2.5.8) */
+    min-height: 2.75rem;
+    padding-inline: var(--space-xs);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-text-medium);
+    color: var(--ink-muted);
+    text-decoration: none;
+    border-radius: var(--radius-md);
+  }
+
+  .login__back:hover {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 0.22em;
+  }
+
+  .login__back svg {
+    width: 1.1em;
+    height: 1.1em;
+  }
+
+  /* --- Multitud ---------------------------------------------------------- */
+
+  .crowd {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity var(--duration-slow) var(--ease-out-quart);
+  }
+
+  .crowd.is-ready {
+    opacity: 1;
+  }
+
+  /* Lo marcado con [data-reveal] empieza oculto hasta que GSAP lo anima:
+     la regla está en 06-utilities/utilities.css, la comparte con el panel
+     del alumno. */
+
+}

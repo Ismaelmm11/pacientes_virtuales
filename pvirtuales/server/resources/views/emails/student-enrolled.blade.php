@@ -1,50 +1,21 @@
-{{-- resources/views/emails/student-enrolled.blade.php --}}
-<x-emails.layouts.base>
+{{--
+| Alumno inscrito (ya tenía cuenta) — App\Mail\StudentEnrolled
+| Datos: $student, $teacher, $asignatura. Lleva a iniciar sesión.
+--}}
+<x-mail.layout
+    title="Te han inscrito en una asignatura"
+    :preheader="$teacher->full_name . ' te ha inscrito en ' . $asignatura->name . '.'"
+>
+    <x-mail.title>Nueva asignatura</x-mail.title>
 
-    {{-- Saludo --}}
-    <div class="email-greeting">
-        ¡Hola, {{ $student->first_name }}! 👋
-    </div>
+    <x-mail.text>Hola, {{ $student->first_name }}:</x-mail.text>
+    <x-mail.text>{{ $teacher->full_name }} te ha inscrito en una asignatura de Pacientes Virtuales. Ya puedes entrar y ver sus pacientes para practicar la entrevista clínica.</x-mail.text>
 
-    <p class="email-intro">
-        El profesor <strong>{{ $teacher->full_name }}</strong> te ha inscrito en una nueva asignatura 
-        en la plataforma <strong>Pacientes Virtuales</strong>. Ya puedes acceder y comenzar a practicar 
-        tus habilidades clínicas con pacientes virtuales.
-    </p>
+    <x-mail.subject :asignatura="$asignatura" :teacher="$teacher" />
 
-    {{-- Tarjeta con info de la asignatura --}}
-    <div class="email-info-card">
-        <div class="email-info-row">
-            <span class="email-info-label">📚 Asignatura</span>
-            <span class="email-info-value">{{ $asignatura->name }}</span>
-        </div>
-        <div class="email-info-row">
-            <span class="email-info-label">🏫 Institución</span>
-            <span class="email-info-value">{{ $asignatura->institution }}</span>
-        </div>
-        <div class="email-info-row">
-            <span class="email-info-label">🔖 Código</span>
-            <span class="email-info-value">{{ $asignatura->code }}</span>
-        </div>
-        <div class="email-info-row">
-            <span class="email-info-label">👨‍🏫 Profesor</span>
-            <span class="email-info-value">{{ $teacher->full_name }}</span>
-        </div>
-    </div>
+    <x-mail.button :href="route('login')">Entrar</x-mail.button>
 
-    {{-- Botón de acceso --}}
-    <div class="email-btn-wrapper">
-        <a href="{{ route('login') }}" class="email-btn">
-            Acceder a la plataforma
-        </a>
-    </div>
-
-    <div class="email-divider"></div>
-
-    {{-- Nota de error --}}
-    <div class="email-note">
-        ⚠️ Si crees que has sido inscrito por error o no reconoces a este profesor, 
-        responde a este email y lo resolveremos a la mayor brevedad posible.
-    </div>
-
-</x-emails.layouts.base>
+    <x-slot:footer>
+        Recibes este correo porque {{ $teacher->full_name }} te ha inscrito en {{ $asignatura->name }}. Si no lo esperabas, puedes ignorarlo.
+    </x-slot:footer>
+</x-mail.layout>

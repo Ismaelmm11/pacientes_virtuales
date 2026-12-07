@@ -1,0 +1,64 @@
+/*
+|--------------------------------------------------------------------------
+| Utilidades — SimulAI
+|--------------------------------------------------------------------------
+|
+| Escapes de una sola responsabilidad. Si una utilidad empieza a repetirse
+| siempre junto a otras, es un componente que aún no tiene nombre.
+|
+*/
+
+@layer utilities {
+
+  /* Oculto a la vista, visible para lectores de pantalla */
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  /*
+  | Palabra destacada en Fleur De Leah
+  |--------------------------------------------------------------------------
+  | Va en línea dentro de un titular o un párrafo. El tamaño es relativo
+  | (em) porque un script a igual tamaño se ve diminuto junto a Londrina.
+  | Solo una o dos palabras, nunca en mayúsculas.
+  */
+  .text-accent {
+    font-family: var(--font-accent);
+    font-weight: var(--weight-text);
+    font-size: 1.35em;
+    line-height: 0.8;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .text-muted  { color: var(--ink-muted); }
+  .text-subtle { color: var(--ink-subtle); }
+  .text-action { color: var(--action); }
+
+  /*
+  | Oculto hasta que GSAP lo anime — [data-reveal]
+  |--------------------------------------------------------------------------
+  | Con JavaScript, lo que se va a animar empieza oculto para que no se vea
+  | un instante antes de entrar. GSAP lo hace visible al animarlo.
+  | Sin JavaScript (.js no está en <html>) se ve desde el principio.
+  | Red de seguridad: si el JS falla, aparece a los 4 segundos igual.
+  | Lo usan la portada y el panel del alumno.
+  */
+  .js [data-reveal] {
+    visibility: hidden;
+    animation: reveal-failsafe 0s 4s forwards;
+  }
+
+  @keyframes reveal-failsafe {
+    to { visibility: visible; }
+  }
+
+}

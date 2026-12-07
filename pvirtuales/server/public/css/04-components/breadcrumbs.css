@@ -1,0 +1,105 @@
+/*
+|--------------------------------------------------------------------------
+| Migas de pan — .breadcrumbs
+|--------------------------------------------------------------------------
+|
+| Marcado en resources/views/components/ui/breadcrumbs.blade.php.
+|
+|   Ordenador   Mi panel › Mis pacientes › Cuestionario de «Disnea…»
+|   Móvil       ← Mis pacientes   (solo la anterior)
+|
+| Texto pequeño y en gris para no competir con el título; los enlaces con
+| una zona de pulsación de 2.75rem (más que los 24px de WCAG 2.5.8).
+|
+*/
+
+@layer components {
+
+  .breadcrumbs {
+    justify-self: stretch;
+    min-width: 0;
+    font-size: var(--text-sm);
+  }
+
+  /* En páginas sin columna propia (tarjetas centradas) */
+  .breadcrumbs--standalone {
+    width: min(48rem, 100% - 2 * var(--gutter));
+    margin-inline: auto;
+    padding-top: var(--space-md);
+  }
+
+  .breadcrumbs__list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .breadcrumbs__item {
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .breadcrumbs__link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3xs);
+    min-height: 2.75rem;
+    font-weight: var(--weight-text-medium);
+    color: var(--ink-muted);
+    text-decoration: none;
+    border-radius: var(--radius-sm);
+  }
+
+  .breadcrumbs__link:hover {
+    color: var(--ink);
+    text-decoration: underline;
+  }
+
+  /* La flecha solo se ve en móvil, delante de "la anterior" */
+  .breadcrumbs__back {
+    display: none;
+    width: 1.1em;
+    height: 1.1em;
+    flex-shrink: 0;
+  }
+
+  .breadcrumbs__separator {
+    padding-inline: var(--space-2xs);
+    color: var(--ink-subtle);
+  }
+
+  .breadcrumbs__current {
+    overflow: hidden;
+    font-weight: var(--weight-text-bold);
+    color: var(--ink);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* --- Móvil: solo "← la anterior" --------------------------------------- */
+
+  @media (width < 40rem) {
+    .breadcrumbs__item:not(.breadcrumbs__item--parent) {
+      display: none;
+    }
+
+    .breadcrumbs__item--parent .breadcrumbs__separator {
+      display: none;
+    }
+
+    .breadcrumbs__back {
+      display: inline;
+    }
+
+    .breadcrumbs__link {
+      font-weight: var(--weight-text-bold);
+      color: var(--ink);
+    }
+  }
+
+}

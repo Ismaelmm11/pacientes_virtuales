@@ -1,501 +1,160 @@
 {{--
 |--------------------------------------------------------------------------
-| Dashboard del Alumno
+| Panel del alumno — StudentDashboardController@index
 |--------------------------------------------------------------------------
 |
-| Vista principal del alumno tras el login.
-| Usa el mismo layout que el profesor (sidebar + topbar + content-area).
+| La única pantalla propia del alumno: sus pacientes, agrupados por
+| asignatura. Cada asignatura es un desplegable (cerradas al entrar) con un
+| resumen; cada paciente, otro desplegable con su ficha y un botón según su
+| estado (ver MAPA-NAVEGACION.md).
 |
-| SECCIONES:
-| 1. Stats: 4 métricas personales
-| 2. Pacientes para practicar: tabla con disponibles e intentos restantes
-| 3. Actividad reciente: últimas 5 simulaciones
-| 4. Tests pendientes: call-to-action si hay simulaciones sin completar
-| 5. Resultados: últimos tests completados con nota
-| 6. Mis asignaturas: lista de asignaturas matriculadas
+| Datos: los del controlador actual (desde el 25/11), sin cambiarlo. El
+| controlador aún no calcula el estado de cada paciente (B-01), así que
+| aquí se deduce de lo que ya envía:
 |
-| DATOS RECIBIDOS DEL CONTROLADOR:
-| $enrolledSubjectsCount → int
-| $availablePatientsCount → int
-| $simulationsCount → int
-| $avgGrade → float|null
-| $availablePatients → Collection<Patient> (con attempts_used)
-| $recentActivity → Collection<TestAttempt>
-| $pendingTests → Collection<TestAttempt>
-| $completedTests → Collection<TestAttempt>
-| $enrolledSubjects → Collection<Subject> (con available_patients_count)
+|   $enrolledSubjects   asignaturas del alumno
+|   $availablePatients  publicados en sus asignaturas, con intentos libres
+|   $pendingTests       consulta terminada, cuestionario sin enviar
+|   $completedTests     cuestionarios enviados. OJO: solo los 5 últimos
+|                       (PENDIENTES.md, B-01): uno más antiguo puede salir
+|                       con un estado equivocado
+|
+| Estado de cada paciente (MAPA-NAVEGACION.md):
+|   quiz_pending  tiene una consulta terminada sin cuestionario enviado
+|   published     cuestionario enviado, con nota y resultados publicados
+|   grading       cuestionario enviado, sin nota o sin publicar
+|   available     el resto
+|
+| Todo se convierte a la forma de resources/mocks/student-panel.php, que
+| es la que espera <x-student.patient-item>. Si la vista recibe $subjects
+| ya hecho (la copia de prueba de herramientas/pruebas-navegador), se usa
+| tal cual.
 |
 --}}
+@php
+    if (! isset($subjects)) {
+        $enrolledIds = $enrolledSubjects->pluck('id');
 
-                    <x-layouts.app>
+        // Todos los pacientes que el alumno ve, una sola vez cada uno
+        $patientModels = new \Illuminate\Database\Eloquent\Collection(
+            $availablePatients
+                ->concat($pendingTests->pluck('patient'))
+                ->concat($completedTests->pluck('patient'))
+                ->filter(fn ($patient) => $patient && $enrolledIds->contains($patient->subject_id))
+                ->unique('id')
+                ->values()
+                ->all()
+        );
 
-                        <x-slot name="title">Dashboard</x-slot>
+        // La identidad de todos en una sola consulta, no una por paciente
+        $patientModels->load('identity');
 
-                        {{-- Reutiliza el mismo CSS del dashboard del profesor --}}
-                        <x-slot name="styles">
-                            <link href="{{ asset('css/dashboard.css') }}" rel="stylesheet">
-                            <link href="{{ asset('css/modal.css') }}" rel="stylesheet">
-                        </x-slot>
+        $pendingByPatient = $pendingTests->keyBy('patient_id');
+        // $completedTests llega del más reciente al más antiguo: se queda el último
+        $submittedByPatient = $completedTests->unique('patient_id')->keyBy('patient_id');
 
-                        {{-- Topbar: sin botón de acción, el alumno no crea contenido --}}
-                        <x-slot name="topbar">
-                            <div class="topbar">
-                                <div class="topbar-left">
-                                    <div class="topbar-title">
-                                        Bienvenido, {{ Auth::user()->first_name }} 👋
-                                    </div>
-                                    <div class="topbar-subtitle">
-                                        {{ now()->isoFormat('dddd, D [de] MMMM [de] YYYY') }}
-                                    </div>
-                                </div>
-                            </div>
-                        </x-slot>
+        $toPanelPatient = function ($patient) use ($pendingByPatient, $submittedByPatient) {
+            $attempt = null;
+            $status = 'available';
 
-                        {{-- ================================================================
-                        1. STATS — Métricas personales del alumno
-                        ================================================================ --}}
-                        <div class="stats-grid">
+            if ($pendingByPatient->has($patient->id)) {
+                $status = 'quiz_pending';
+                $attempt = $pendingByPatient->get($patient->id);
+            } elseif ($submittedByPatient->has($patient->id)) {
+                $attempt = $submittedByPatient->get($patient->id);
+                $status = ($patient->results_published && $attempt->final_score !== null) ? 'published' : 'grading';
+            }
 
-                            {{-- Asignaturas en las que está matriculado --}}
-                            <div class="stat-card">
-                                <div class="stat-card-icon primary">
-                                    <i data-lucide="book-open"></i>
-                                </div>
-                                <div class="stat-card-info">
-                                    <div class="stat-card-value">{{ $enrolledSubjectsCount }}</div>
-                                    <div class="stat-card-label">Asignaturas</div>
-                                </div>
-                            </div>
+            $identity = $patient->identity;
 
-                            {{-- Pacientes publicados accesibles --}}
-                            <div class="stat-card">
-                                <div class="stat-card-icon secondary">
-                                    <i data-lucide="user-round"></i>
-                                </div>
-                                <div class="stat-card-info">
-                                    <div class="stat-card-value">{{ $availablePatientsCount }}</div>
-                                    <div class="stat-card-label">Pacientes disponibles</div>
-                                </div>
-                            </div>
+            return [
+                'id'         => $patient->id,
+                'case_title' => $patient->case_title,
+                'status'     => $status,
+                'attempt_id' => $attempt?->id,
+                'identity'   => [
+                    'patient_name'     => $identity?->patient_name,
+                    'patient_age'      => $identity?->patient_age,
+                    'patient_gender'   => $identity?->patient_gender,
+                    'occupation'       => $identity?->occupation,
+                    'education_level'  => $identity?->education_level,
+                    'personal_context' => $identity?->personal_context,
+                ],
+            ];
+        };
 
-                            {{-- Total de simulaciones realizadas --}}
-                            <div class="stat-card">
-                                <div class="stat-card-icon warning">
-                                    <i data-lucide="message-square"></i>
-                                </div>
-                                <div class="stat-card-info">
-                                    <div class="stat-card-value">{{ $simulationsCount }}</div>
-                                    <div class="stat-card-label">Simulaciones realizadas</div>
-                                </div>
-                            </div>
+        $patientsBySubject = $patientModels->groupBy('subject_id');
 
-                            {{-- Nota media (guión si aún no tiene ningún test completado) --}}
-                            <div class="stat-card">
-                                <div class="stat-card-icon danger">
-                                    <i data-lucide="trending-up"></i>
-                                </div>
-                                <div class="stat-card-info">
-                                    <div class="stat-card-value">
-                                        {{ $avgGrade !== null ? number_format($avgGrade, 1) : '—' }}
-                                    </div>
-                                    <div class="stat-card-label">Nota media</div>
-                                </div>
-                            </div>
+        $subjects = $enrolledSubjects->map(fn ($subject) => [
+            'id'       => $subject->id,
+            'name'     => $subject->name,
+            'patients' => ($patientsBySubject->get($subject->id) ?? collect())
+                ->sortBy('case_title', SORT_NATURAL | SORT_FLAG_CASE)
+                ->map($toPanelPatient)
+                ->values()
+                ->all(),
+        ])->all();
+    }
 
-                        </div>
+    // Cada asignatura tiene un relleno fijo, siempre el mismo para ella
+    $fills = ['lavender', 'mint', 'blue', 'rose', 'aqua', 'cyan'];
 
-                        {{-- ================================================================
-                        2. PACIENTES PARA PRACTICAR — Sección principal de acción
-                        ================================================================ --}}
-                        <div class="card mt-lg">
-                            <div class="card-header">
-                                <div class="card-header-title">
-                                    <i data-lucide="stethoscope"></i>
-                                    Pacientes para practicar
-                                </div>
-                            </div>
+    // "Pendiente" = algo que el alumno tiene que hacer: simular o el cuestionario
+    $pendingStates = ['available', 'quiz_pending'];
+@endphp
 
-                            @if($availablePatients->isEmpty())
-                                {{-- Sin pacientes: no está matriculado o ya agotó todos los intentos --}}
-                                <div class="empty-state">
-                                    <div class="empty-state-icon">
-                                        <i data-lucide="user-round-x"></i>
-                                    </div>
-                                    <div class="empty-state-title">No hay pacientes disponibles</div>
-                                    <div class="empty-state-text">
-                                        Puede que no estés matriculado en ninguna asignatura o que hayas
-                                        agotado los intentos permitidos en todos los pacientes.
-                                    </div>
-                                </div>
-                            @else
-                                <div class="table-wrapper" style="border: none; border-radius: 0;">
-                                    <table>
-                                        <thead>
-                                            <tr>
-                                                <th>Paciente</th>
-                                                <th>Asignatura</th>
-                                                <th>Modo</th>
-                                                <th>Intentos</th>
-                                                <th class="actions">Acción</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            @foreach($availablePatients as $patient)
-                                                @php
-                                                    $isUnlimited = $patient->max_attempts === -1;
-                                                    $remaining = $isUnlimited ? null : ($patient->max_attempts - $patient->attempts_used);
-                                                    $simUrl = route('simulation.start', ['aiModel' => 'claude', 'patientId' => $patient->id]);
-                                                @endphp
-                                                <tr>
-                                                    {{-- Nombre del caso y descripción breve --}}
-                                                    <td>
-                                                        <div class="patient-name">{{ $patient->case_title }}</div>
-                                                        @if($patient->patient_description)
-                                                            <div class="patient-desc">{{ $patient->patient_description }}</div>
-                                                        @endif
-                                                    </td>
+<x-layouts.app>
+    <x-slot:title>Mis pacientes</x-slot:title>
 
-                                                    {{-- Asignatura a la que pertenece el paciente --}}
-                                                    <td>
-                                                        <span class="text-muted text-sm">
-                                                            {{ $patient->subject?->name ?? '—' }}
-                                                        </span>
-                                                    </td>
+    <x-slot:styles>
+        <link rel="stylesheet" href="{{ versioned_asset('css/05-pages/student-dashboard.css') }}">
+    </x-slot:styles>
 
-                                                    {{-- Modo de creación del paciente --}}
-                                                    <td>
-                                                        @if($patient->mode === 'basic')
-                                                            <span class="badge badge-secondary">Básico</span>
-                                                        @else
-                                                            <span class="badge badge-primary">Avanzado</span>
-                                                        @endif
-                                                    </td>
+    <div class="student-panel">
 
-                                                    {{-- Intentos: ∞ si ilimitados, X/max si limitados --}}
-                                                    <td>
-                                                        @if($isUnlimited)
-                                                            <span class="badge badge-secondary">∞ ilimitados</span>
-                                                        @else
-                                                            <span class="badge badge-secondary">
-                                                                {{ $patient->attempts_used }} / {{ $patient->max_attempts }}
-                                                            </span>
-                                                        @endif
-                                                    </td>
+        <div class="student-panel__intro">
+            <h1 class="student-panel__title" data-panel-title data-reveal>Mis pacientes</h1>
+            <p class="student-panel__help" data-panel-help data-reveal>Abre una asignatura para ver tus pacientes</p>
+        </div>
 
-                                                    {{-- Botón que abre el modal de confirmación antes de simular --}}
-                                                    <td class="actions">
-                                                        <button class="btn btn-primary btn-sm" onclick="openSimModal(
-                                                                                        '{{ $simUrl }}',
-                                                                                        {{ $isUnlimited ? 'true' : 'false' }},
-                                                                                        {{ $remaining ?? 0 }}
-                                                                                    )">
-                                                            <i data-lucide="play"></i>
-                                                            Simular
-                                                        </button>
-                                                    </td>
+        @forelse ($subjects as $subject)
+            @php
+                $fill = $fills[($subject['id'] - 1) % count($fills)];
+                $total = count($subject['patients']);
+                $pending = collect($subject['patients'])->whereIn('status', $pendingStates)->count();
+            @endphp
 
-                                                </tr>
-                                            @endforeach
-                                        </tbody>
-                                    </table>
-                                </div>
-                            @endif
-                        </div>
+            <details class="disclosure disclosure--{{ $fill }} subject">
+                <summary class="disclosure__summary subject__summary">
+                    <h2 class="subject__name">{{ $subject['name'] }}</h2>
+                    <span class="subject__meta">
+                        {{ $total }} {{ $total === 1 ? 'paciente' : 'pacientes' }}
+                        @if ($pending > 0)
+                            · {{ $pending }} {{ $pending === 1 ? 'pendiente' : 'pendientes' }}
+                        @endif
+                    </span>
+                    <x-ui.icon name="chevron-down" class="disclosure__chevron subject__chevron" />
+                </summary>
 
-                        {{-- ================================================================
-                        3. ACTIVIDAD RECIENTE — Últimas 5 simulaciones del alumno
-                        ================================================================ --}}
-                        <div class="card mt-lg">
-                            <div class="card-header">
-                                <div class="card-header-title">
-                                    <i data-lucide="activity"></i>
-                                    Actividad reciente
-                                </div>
-                            </div>
+                <div class="disclosure__body subject__body">
+                    @forelse ($subject['patients'] as $patient)
+                        <x-student.patient-item :patient="$patient" :fill="$fill" />
+                    @empty
+                        <p class="subject__empty">Esta asignatura todavía no tiene pacientes.</p>
+                    @endforelse
+                </div>
+            </details>
+        @empty
+            <p class="student-panel__empty">
+                Aún no estás matriculado en ninguna asignatura. Cuando tu profesor te matricule, verás aquí tus pacientes.
+            </p>
+        @endforelse
 
-                            @if($recentActivity->isEmpty())
-                                <div class="empty-state">
-                                    <div class="empty-state-icon">
-                                        <i data-lucide="clock"></i>
-                                    </div>
-                                    <div class="empty-state-title">Sin actividad todavía</div>
-                                    <div class="empty-state-text">
-                                        Aquí aparecerán tus últimas simulaciones cuando completes la primera.
-                                    </div>
-                                </div>
-                            @else
-                                <div class="table-wrapper" style="border: none; border-radius: 0;">
-                                    <table>
-                                        <thead>
-                                            <tr>
-                                                <th>Paciente</th>
-                                                <th>Asignatura</th>
-                                                <th>Fecha</th>
-                                                <th>Estado</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            @foreach($recentActivity as $attempt)
-                                                <tr>
-                                                    <td>
-                                                        <div class="patient-name">
-                                                            {{ $attempt->patient?->case_title ?? '—' }}
-                                                        </div>
-                                                    </td>
-                                                    <td>
-                                                        <span class="text-muted text-sm">
-                                                            {{ $attempt->patient?->subject?->name ?? '—' }}
-                                                        </span>
-                                                    </td>
-                                                    <td class="text-muted text-sm">
-                                                        {{ $attempt->created_at->diffForHumans() }}
-                                                    </td>
+    </div>
 
-                                                    {{-- Verde si tiene nota, amarillo si aún le falta el test --}}
-                                                    <td>
-                                                        @if($attempt->final_score !== null)
-                                                            <span class="badge badge-success">
-                                                                <i data-lucide="check"></i>
-                                                                Completado
-                                                            </span>
-                                                        @else
-                                                            <span class="badge badge-warning">
-                                                                <i data-lucide="clock"></i>
-                                                                Pendiente
-                                                            </span>
-                                                        @endif
-                                                    </td>
-                                                </tr>
-                                            @endforeach
-                                        </tbody>
-                                    </table>
-                                </div>
-                            @endif
-                        </div>
-
-                        <!-- {{-- ================================================================
-                        4. TESTS PENDIENTES — Solo visible si hay alguno sin completar
-                        Call-to-action claro para que el alumno no lo olvide
-                        ================================================================ --}}
-                        @if($pendingTests->isNotEmpty())
-                            <div class="card mt-lg">
-                                <div class="card-header">
-                                    <div class="card-header-title">
-                                        <i data-lucide="clipboard-check"></i>
-                                        Tests pendientes
-                                    </div>
-                                </div>
-
-                                <div class="table-wrapper" style="border: none; border-radius: 0;">
-                                    <table>
-                                        <thead>
-                                            <tr>
-                                                <th>Paciente</th>
-                                                <th>Asignatura</th>
-                                                <th>Fecha simulación</th>
-                                                <th class="actions">Acción</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            @foreach($pendingTests as $attempt)
-                                                <tr>
-                                                    <td>
-                                                        <div class="patient-name">
-                                                            {{ $attempt->patient?->case_title ?? '—' }}
-                                                        </div>
-                                                    </td>
-                                                    <td>
-                                                        <span class="text-muted text-sm">
-                                                            {{ $attempt->patient?->subject?->name ?? '—' }}
-                                                        </span>
-                                                    </td>
-                                                    <td class="text-muted text-sm">
-                                                        {{ $attempt->created_at->diffForHumans() }}
-                                                    </td>
-                                                    <td class="actions">
-                                                        {{-- Solo muestra el botón si el paciente tiene preguntas de test --}}
-                                                        @if($attempt->patient?->hasTest())
-                                                            <a href="{{ route('patients.test.take', $attempt->patient) }}"
-                                                                class="btn btn-primary btn-sm">
-                                                                <i data-lucide="clipboard-check"></i>
-                                                                Completar test
-                                                            </a>
-                                                        @else
-                                                            <span class="text-muted text-sm">Sin test asignado</span>
-                                                        @endif
-                                                    </td>
-                                                </tr>
-                                            @endforeach
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        @endif -->
-
-                        {{-- ================================================================
-                        5. RESULTADOS — Últimos 5 tests completados con nota
-                        ================================================================ --}}
-                        <div class="card mt-lg">
-                            <div class="card-header">
-                                <div class="card-header-title">
-                                    <i data-lucide="award"></i>
-                                    Resultados
-                                </div>
-                            </div>
-
-                            @if($completedTests->isEmpty())
-                                <div class="empty-state">
-                                    <div class="empty-state-icon">
-                                        <i data-lucide="clipboard-x"></i>
-                                    </div>
-                                    <div class="empty-state-title">Sin resultados todavía</div>
-                                    <div class="empty-state-text">
-                                        Aquí aparecerán tus notas cuando completes los tests.
-                                    </div>
-                                </div>
-                            @else
-                                <div class="table-wrapper" style="border: none; border-radius: 0;">
-                                    <table>
-                                        <thead>
-                                            <tr>
-                                                <th>Paciente</th>
-                                                <th>Asignatura</th>
-                                                <th>Nota</th>
-                                                <th>Fecha</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            @foreach($completedTests as $attempt)
-                                                <tr>
-                                                    <td>
-                                                        <div class="patient-name">
-                                                            {{ $attempt->patient?->case_title ?? '—' }}
-                                                        </div>
-                                                    </td>
-                                                    <td>
-                                                        <span class="text-muted text-sm">
-                                                            {{ $attempt->patient?->subject?->name ?? '—' }}
-                                                        </span>
-                                                    </td>
-
-                                                    {{-- Color del badge según nota: ≥70 verde, ≥50 amarillo, <50 gris --}} <td>
-                                                        @php $score = $attempt->final_score @endphp
-                                                        @if($score >= 70)
-                                                            <span class="badge badge-success">{{ number_format($score, 1) }}</span>
-                                                        @elseif($score >= 50)
-                                                            <span class="badge badge-warning">{{ number_format($score, 1) }}</span>
-                                                        @else
-                                                            <span
-                                                                class="badge badge-secondary">{{ number_format($score, 1) }}</span>
-                                                        @endif
-                                                        </td>
-
-                                                        <td class="text-muted text-sm">
-                                                            {{ $attempt->created_at->diffForHumans() }}
-                                                        </td>
-                                                </tr>
-                                            @endforeach
-                                        </tbody>
-                                    </table>
-                                </div>
-                            @endif
-                        </div>
-
-                        {{-- ================================================================
-                        6. MIS ASIGNATURAS — Lista de asignaturas en las que está matriculado
-                        ================================================================ --}}
-                        <div class="card mt-lg">
-                            <div class="card-header">
-                                <div class="card-header-title">
-                                    <i data-lucide="book-open"></i>
-                                    Mis asignaturas
-                                </div>
-                            </div>
-
-                            @if($enrolledSubjects->isEmpty())
-                                <div class="empty-state">
-                                    <div class="empty-state-icon">
-                                        <i data-lucide="book-x"></i>
-                                    </div>
-                                    <div class="empty-state-title">No estás matriculado en ninguna asignatura</div>
-                                    <div class="empty-state-text">
-                                        Pide a tu profesor que te añada a su asignatura para poder acceder
-                                        a los pacientes virtuales.
-                                    </div>
-                                </div>
-                            @else
-                                <div class="table-wrapper" style="border: none; border-radius: 0;">
-                                    <table>
-                                        <thead>
-                                            <tr>
-                                                <th>Asignatura</th>
-                                                <th>Código</th>
-                                                <th>Institución</th>
-                                                <th>Pacientes disponibles</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            @foreach($enrolledSubjects as $subject)
-                                                <tr>
-                                                    <td>
-                                                        <div class="patient-name">{{ $subject->name }}</div>
-                                                    </td>
-                                                    <td>
-                                                        <span class="text-muted text-sm">{{ $subject->code ?? '—' }}</span>
-                                                    </td>
-                                                    <td>
-                                                        <span
-                                                            class="text-muted text-sm">{{ $subject->institution ?? '—' }}</span>
-                                                    </td>
-                                                    <td>
-                                                        <span class="badge badge-primary">
-                                                            {{ $subject->available_patients_count }} pacientes
-                                                        </span>
-                                                    </td>
-                                                </tr>
-                                            @endforeach
-                                        </tbody>
-                                    </table>
-                                </div>
-                            @endif
-                        </div>
-
-                        <div class="sim-modal-overlay" id="simModal">
-                            <div class="sim-modal">
-                                <div class="sim-modal-icon"><i data-lucide="stethoscope"></i></div>
-                                <div class="sim-modal-title">¿Iniciar consulta?</div>
-                                <p class="sim-modal-body" id="simModalMessage"></p>
-                                <div class="sim-modal-actions">
-                                    <button class="btn btn-ghost btn-sm" onclick="closeSimModal()">Cancelar</button>
-                                    <a class="btn btn-primary btn-sm" id="simModalConfirm">
-                                        <i data-lucide="play"></i>
-                                        Iniciar consulta
-                                    </a>
-                                </div>
-                            </div>
-                        </div>
-
-                        <script>
-                            function openSimModal(url, isUnlimited, remaining) {
-                                const msg = document.getElementById('simModalMessage');
-                                document.getElementById('simModalConfirm').href = url;
-                                if (isUnlimited) {
-                                    msg.textContent = 'Estás a punto de iniciar una consulta. Puedes repetirla todas las veces que quieras.';
-                                } else if (remaining === 1) {
-                                    msg.textContent = 'Este es tu último intento disponible para este paciente.';
-                                } else {
-                                    msg.textContent = `Vas a usar 1 de los ${remaining} intentos que te quedan.`;
-                                }
-                                document.getElementById('simModal').classList.add('active');
-                                lucide.createIcons();
-                            }
-                            function closeSimModal() {
-                                document.getElementById('simModal').classList.remove('active');
-                            }
-                            document.getElementById('simModal').addEventListener('click', function (e) {
-                                if (e.target === this) closeSimModal();
-                            });
-                        </script>
-
-
-                    </x-layouts.app>
+    <x-slot:scripts>
+        <script src="{{ versioned_asset('js/vendor/gsap.min.js') }}" defer></script>
+        <script src="{{ versioned_asset('js/vendor/SplitText.min.js') }}" defer></script>
+        <script src="{{ versioned_asset('js/pages/student-dashboard.js') }}" type="module"></script>
+    </x-slot:scripts>
+</x-layouts.app>

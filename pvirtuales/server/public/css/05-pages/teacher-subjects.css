@@ -1,0 +1,152 @@
+/*
+|--------------------------------------------------------------------------
+| Asignaturas del profesor — resources/views/pages/teacher/subjects/index.blade.php
+|--------------------------------------------------------------------------
+|
+| La misma columna, título y "Crear" que "Mis pacientes"
+| (05-pages/teacher-patients.css). Las asignaturas y su ficha usan
+| 04-components/patient-list.css (.subject y la ficha .patient__*). Aquí
+| solo lo propio:
+|
+|   .teacher-subjects__group    "Mis asignaturas" y "Colaboro en"
+|   .subject-item               el cuerpo de la asignatura, que cambia
+|                               entre la ficha y el formulario
+|   .subject-form               crear y editar en el sitio
+|   .subject-delete             la ventana de eliminar
+|
+*/
+
+@layer pages {
+
+  .teacher-subjects {
+    display: grid;
+    gap: var(--space-lg);
+    width: min(48rem, 100% - 2 * var(--gutter));
+    margin-inline: auto;
+    padding-block: var(--space-2xl) var(--space-3xl);
+  }
+
+  /* --- Título y "Crear" (como en Mis pacientes) -------------------------- */
+
+  .teacher-subjects__intro {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-md);
+    margin-bottom: var(--space-sm);
+    text-align: center;
+  }
+
+  .teacher-subjects__title {
+    font-size: var(--display-lg);
+    text-transform: uppercase;
+    /* Se trocea por palabras para animarlo: sin balance ni kerning */
+    text-wrap: wrap;
+    font-kerning: none;
+  }
+
+  .teacher-subjects__create {
+    min-width: min(18rem, 100%);
+    font-size: var(--text-lg);
+  }
+
+  /* Vacío si no hay formulario: así no suma un hueco del gap */
+  .teacher-subjects__new:empty {
+    display: none;
+  }
+
+  /* --- Grupos ------------------------------------------------------------ */
+
+  .teacher-subjects__group {
+    display: grid;
+    gap: var(--space-lg);
+  }
+
+  .teacher-subjects__heading {
+    font-size: var(--display-sm);
+  }
+
+  .teacher-subjects__help,
+  .teacher-subjects__empty {
+    max-width: var(--measure);
+    color: var(--ink-muted);
+  }
+
+  .teacher-subjects__empty {
+    margin-inline: auto;
+    text-align: center;
+  }
+
+  .teacher-subjects__help {
+    margin-top: calc(-1 * var(--space-md));
+    font-size: var(--text-sm);
+  }
+
+  /* --- Ficha de la asignatura -------------------------------------------- */
+
+  /* Tres botones en la rejilla 2×2: el tercero ocupa la fila entera */
+  .subject-item__actions > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  /* --- Formulario en el sitio ------------------------------------------- */
+
+  .subject-form {
+    display: grid;
+    gap: var(--space-md);
+    padding: var(--space-md);
+    color: var(--ink);
+    background-color: var(--surface-card);
+    border: var(--relief-width) solid var(--action);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--relief-md);
+  }
+
+  /* Dentro de la asignatura, el formulario va sobre su color */
+  .subject-item__body .subject-form {
+    margin-block: var(--space-sm) var(--space-xs);
+  }
+
+  .subject-form__title {
+    font-size: var(--text-lg);
+    font-weight: var(--weight-text-bold);
+  }
+
+  /* Recibe el foco por código al abrirse para que el lector lo anuncie;
+     no es un control, así que no lleva anillo */
+  .subject-form__title:focus-visible {
+    box-shadow: none;
+  }
+
+  .subject-form__error-list {
+    margin: var(--space-2xs) 0 0;
+  }
+
+  .subject-form__error-list a {
+    color: inherit;
+  }
+
+  .subject-form__row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-md);
+  }
+
+  .subject-form__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-xs);
+  }
+
+  @media (width < 40rem) {
+    .subject-form__row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* --- Ventana de eliminar ----------------------------------------------- */
+
+  .subject-delete {
+    width: min(34rem, 100% - 2 * var(--gutter));
+  }
+}

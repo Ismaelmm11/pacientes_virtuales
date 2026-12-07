@@ -1,0 +1,219 @@
+/*
+|--------------------------------------------------------------------------
+| Interruptor día / noche — .theme-switch
+|--------------------------------------------------------------------------
+|
+| Basado en Órbita, Vol. 14 · B02, con los colores de la aplicación y su
+| relieve. El estado lo marca aria-checked (lo escribe js/modules/theme.js):
+| "true" es de noche. Sin GSAP: transiciones CSS; con "reducir movimiento"
+| el reset las deja en 0 s y cambia al instante.
+|
+| Al final, la tinta: la transición de vista del navegador con la que el
+| tema nuevo se extiende desde el interruptor (ver theme.js).
+|
+*/
+
+/* Lo que anima theme.js para la tinta y lee js/modules/ink-paint.js.
+   Registradas para que se interpolen (--ink-t) y lleguen como números. */
+@property --ink-t {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --ink-x {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --ink-y {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --ink-seed {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+
+@layer components {
+
+  .theme-switch {
+    --sky-day:   var(--p-azul-pastel);
+    --sky-night: var(--p-azul-violaceo);
+    --sun:       var(--ilu-pop-ambar);
+    --moon:      var(--p-n-05);
+    --crater:    var(--p-azul-lavanda);
+    --ease:      cubic-bezier(0.65, 0, 0.35, 1);
+    --time:      0.6s;
+
+    position: relative;
+    flex-shrink: 0;
+    width: 4.25rem;
+    height: 2.25rem;
+    padding: 0;
+    overflow: hidden;
+    background-color: var(--sky-day);
+    border: var(--relief-width) solid var(--relief-edge);
+    border-radius: var(--radius-full);
+    box-shadow: var(--relief-sm);
+    cursor: pointer;
+    transition:
+      background-color var(--time) var(--ease),
+      translate var(--duration-instant) var(--ease-out-quart),
+      box-shadow var(--duration-instant) var(--ease-out-quart);
+  }
+
+  /* Se hunde al pulsarlo, como los botones */
+  .theme-switch:active {
+    translate: var(--relief-offset-sm) var(--relief-offset-sm);
+    box-shadow: none;
+  }
+
+  .theme-switch:focus-visible {
+    box-shadow: var(--relief-sm), var(--focus-ring);
+  }
+
+  .theme-switch[aria-checked="true"] {
+    background-color: var(--sky-night);
+  }
+
+  /* Sin JavaScript no haría nada: no se muestra. El tema sigue al sistema
+     operativo igualmente. (.js lo pone el script del <head>.) */
+  :root:not(.js) .theme-switch {
+    display: none;
+  }
+
+  /* --- Sol que se vuelve luna ------------------------------------------- */
+
+  .theme-switch__knob {
+    position: absolute;
+    top: 0.1875rem;
+    left: 0.1875rem;
+    width: 1.5rem;
+    height: 1.5rem;
+    background-color: var(--sun);
+    border-radius: 50%;
+    box-shadow: 0 0 10px color-mix(in oklch, var(--sun) 70%, transparent);
+    transition:
+      translate var(--time) var(--ease),
+      rotate var(--time) var(--ease),
+      background-color var(--time) var(--ease),
+      box-shadow var(--time) var(--ease);
+  }
+
+  .theme-switch[aria-checked="true"] .theme-switch__knob {
+    translate: 2rem 0;
+    rotate: 270deg;
+    background-color: var(--moon);
+    box-shadow: 0 0 10px color-mix(in oklch, var(--moon) 45%, transparent);
+  }
+
+  .theme-switch__crater {
+    position: absolute;
+    background-color: var(--crater);
+    border-radius: 50%;
+    opacity: 0;
+    transition: opacity 0.3s ease 0s;
+  }
+
+  .theme-switch__crater--1 { left: 0.3rem;  top: 0.35rem; width: 0.4rem;  height: 0.4rem; }
+  .theme-switch__crater--2 { left: 0.85rem; top: 0.85rem; width: 0.28rem; height: 0.28rem; }
+  .theme-switch__crater--3 { left: 0.35rem; top: 1rem;    width: 0.22rem; height: 0.22rem; }
+
+  .theme-switch[aria-checked="true"] .theme-switch__crater    { opacity: 1; }
+  .theme-switch[aria-checked="true"] .theme-switch__crater--1 { transition-delay: 0.3s; }
+  .theme-switch[aria-checked="true"] .theme-switch__crater--2 { transition-delay: 0.38s; }
+  .theme-switch[aria-checked="true"] .theme-switch__crater--3 { transition-delay: 0.46s; }
+
+  /* --- Nubes de día ------------------------------------------------------ */
+
+  .theme-switch__cloud {
+    position: absolute;
+    height: 0.5rem;
+    background-color: var(--p-n-00);
+    border-radius: var(--radius-full);
+    transition: translate var(--time) var(--ease);
+  }
+
+  .theme-switch__cloud--1 { left: 52%; top: 52%; width: 1.25rem; }
+  .theme-switch__cloud--2 { left: 66%; top: 26%; width: 0.95rem; transition-delay: 0.06s; }
+
+  .theme-switch[aria-checked="true"] .theme-switch__cloud { translate: 0 2rem; }
+
+  /* --- Estrellas de noche (a la izquierda: la luna se va a la derecha) --- */
+
+  .theme-switch__star {
+    position: absolute;
+    width: 0.18rem;
+    height: 0.18rem;
+    background-color: var(--p-n-00);
+    border-radius: 50%;
+    opacity: 0;
+    scale: 0;
+    transition:
+      opacity 0.4s cubic-bezier(0.34, 1.8, 0.64, 1),
+      scale 0.4s cubic-bezier(0.34, 1.8, 0.64, 1);
+  }
+
+  .theme-switch__star--1 { left: 14%; top: 24%; }
+  .theme-switch__star--2 { left: 30%; top: 60%; }
+  .theme-switch__star--3 { left: 44%; top: 30%; }
+  .theme-switch__star--4 { left: 22%; top: 42%; }
+
+  .theme-switch[aria-checked="true"] .theme-switch__star    { opacity: 1; scale: 1; }
+  .theme-switch[aria-checked="true"] .theme-switch__star--1 { transition-delay: 0.35s; }
+  .theme-switch[aria-checked="true"] .theme-switch__star--2 { transition-delay: 0.42s; }
+  .theme-switch[aria-checked="true"] .theme-switch__star--3 { transition-delay: 0.49s; }
+  .theme-switch[aria-checked="true"] .theme-switch__star--4 { transition-delay: 0.56s; }
+
+  /* --- Alto contraste (Windows) ------------------------------------------
+     El sistema quita los fondos y el interruptor quedaba como una píldora
+     vacía, sin saber si es de día o de noche. Se pinta solo el sol / la
+     luna con el color del texto, en su lado; sin nubes ni estrellas. */
+
+  @media (forced-colors: active) {
+    .theme-switch__knob {
+      forced-color-adjust: none;
+      background-color: ButtonText;
+      box-shadow: none;
+    }
+
+    .theme-switch[aria-checked="true"] .theme-switch__knob {
+      background-color: ButtonText;
+      box-shadow: none;
+    }
+
+    .theme-switch__crater {
+      forced-color-adjust: none;
+      background-color: ButtonFace;
+    }
+
+    .theme-switch__cloud,
+    .theme-switch__star {
+      display: none;
+    }
+  }
+
+  /* --- La tinta ------------------------------------------------------------
+     La foto del tema nuevo se descubre a través de la mancha (una máscara
+     animada desde theme.js y dibujada por js/modules/ink-paint.js). Sin el
+     fundido que trae el navegador. */
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+
+  ::view-transition-new(root) {
+    z-index: 2;
+  }
+
+  /* Mientras dura la tinta, la foto tapa la página y se queda los clics:
+     Ismael lo deja así a propósito (02/12; PENDIENTES.md, E-23). */
+
+}

@@ -1,0 +1,88 @@
+/*
+|--------------------------------------------------------------------------
+| Páginas de error — resources/views/components/layouts/error.blade.php
+|--------------------------------------------------------------------------
+|
+| Una tarjeta con relieve, centrada en la pantalla: el logotipo (lleva a la
+| portada), el número del error en grande, qué ha pasado, qué hacer y un
+| botón. Sin cabecera de la aplicación: estas páginas tienen que salir
+| aunque falle la base de datos.
+|
+*/
+
+@layer pages {
+
+  .error-page {
+    display: grid;
+    place-items: center;
+    min-height: 100dvh;
+    padding: var(--space-lg) var(--gutter);
+  }
+
+  /* Dentro de la aplicación (bajo la cabecera y el aviso): sin pantalla completa */
+  .error-page--inline {
+    min-height: 0;
+    padding-block: var(--space-2xl);
+  }
+
+  .error-page__card {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-sm);
+    width: min(34rem, 100%);
+    padding: var(--space-xl) var(--space-lg);
+    text-align: center;
+    background-color: var(--surface-card);
+    border: var(--relief-width) solid var(--relief-edge);
+    border-radius: var(--radius-2xl);
+    box-shadow: var(--relief-md);
+  }
+
+  /* El mismo logotipo que la cabecera, más pequeño */
+  .error-page__logo {
+    display: grid;
+    justify-items: center;
+    line-height: 1;
+    color: var(--ink);
+    text-decoration: none;
+    border-radius: var(--radius-sm);
+  }
+
+  /* Misma proporción que la cabecera (app-header.css: 2.25rem y 2.5rem) */
+  .error-page__logo-main {
+    font-family: var(--font-heading);
+    font-weight: var(--weight-heading);
+    font-size: 1.8rem;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
+  .error-page__logo-accent {
+    margin-top: -0.36em;
+    font-family: var(--font-accent);
+    font-size: 2rem;
+    color: var(--brand-accent);
+  }
+
+  .error-page__code {
+    margin-top: var(--space-sm);
+    font-family: var(--font-heading);
+    font-weight: var(--weight-heading);
+    font-size: var(--display-xl);
+    line-height: 1;
+    color: var(--action);
+  }
+
+  .error-page__title {
+    font-size: var(--display-sm);
+    font-weight: var(--weight-heading);
+    text-wrap: balance;
+  }
+
+  .error-page__message {
+    max-width: var(--measure-short);
+    margin-bottom: var(--space-sm);
+    color: var(--ink-muted);
+  }
+
+}

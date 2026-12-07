@@ -1,0 +1,110 @@
+/*
+|--------------------------------------------------------------------------
+| Cabecera de la aplicación — .app-header
+|--------------------------------------------------------------------------
+|
+| Marcado en resources/views/components/ui/app-header.blade.php.
+|
+| Rejilla de tres columnas iguales a los lados: el logotipo queda centrado
+| de verdad aunque la izquierda esté vacía (alumno) o tenga navegación
+| (profesor).
+|
+| "Virtuales" monta sobre la línea inferior, el guiño a la portada. La
+| cabecera va por encima del contenido (--z-header), así que la parte del
+| logotipo que sobresale nunca queda tapada.
+|
+| Ancho medio (< 56rem): la píldora enseña solo el icono (user-menu.css).
+| Ancho estrecho (< 40rem): la píldora y el botón de tema se cambian por la
+| hamburguesa. Solo si la hamburguesa está disponible (la muestra el JS);
+| sin JavaScript se queda la píldora, que funciona sin él.
+|
+*/
+
+@layer components {
+
+  .app-header {
+    /* Medidas del logotipo: propias de esta pieza, no se usan en otra */
+    --logo-size:        2.25rem;
+    --logo-accent-size: 2.5rem;
+
+    position: sticky;
+    top: 0;
+    z-index: var(--z-header);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-xs);
+    height: var(--header-height);
+    padding-inline: var(--gutter);
+    background-color: var(--surface-page);
+    border-bottom: var(--relief-width) solid var(--relief-edge);
+  }
+
+  .app-header__nav {
+    grid-column: 1;
+    justify-self: start;
+  }
+
+  /* --- Logotipo ---------------------------------------------------------- */
+
+  .app-header__logo {
+    grid-column: 2;
+    align-self: end;
+    display: grid;
+    justify-items: center;
+    line-height: 1;
+    color: var(--ink);
+    text-decoration: none;
+    border-radius: var(--radius-sm);
+  }
+
+  .app-header__logo:hover {
+    color: var(--ink);
+  }
+
+  .app-header__logo-main {
+    font-family: var(--font-heading);
+    font-weight: var(--weight-heading);
+    font-size: var(--logo-size);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
+  .app-header__logo-accent {
+    /* El mismo solape que el título de la portada */
+    margin-top: -0.36em;
+    font-family: var(--font-accent);
+    font-weight: var(--weight-text);
+    font-size: var(--logo-accent-size);
+    color: var(--brand-accent);
+  }
+
+  /* --- Herramientas ------------------------------------------------------ */
+
+  .app-header__tools {
+    grid-column: 3;
+    justify-self: end;
+    /* No sale de su columna: si no cabe, encoge la píldora (user-menu.css) */
+    min-width: 0;
+    max-width: 100%;
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+  }
+
+  /* La hamburguesa solo existe en pantallas estrechas */
+  @media (width >= 40rem) {
+    .mobile-menu__open {
+      display: none;
+    }
+  }
+
+  @media (width < 40rem) {
+
+    .app-header:has(.mobile-menu__open:not([hidden])) .user-menu,
+    .app-header:has(.mobile-menu__open:not([hidden])) .app-header__theme {
+      display: none;
+    }
+  }
+
+}

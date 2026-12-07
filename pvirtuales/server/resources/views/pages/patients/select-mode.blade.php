@@ -1,118 +1,48 @@
 {{--
 |--------------------------------------------------------------------------
-| Selección de Modo — Crear Paciente Virtual
+| Crear paciente: elegir modo — PatientController@selectMode
 |--------------------------------------------------------------------------
 |
-| Pantalla de elección entre Modo Básico y Modo Avanzado.
-| Dos mitades gigantes que ocupan toda la pantalla disponible.
+| Dos tarjetas grandes, como los accesos del panel del profesor:
+|   Básico    → teacher.patients.create.basic (el formulario)
+|   Avanzado  BLOQUEADO (decisión de Ismael, 25/11): apagado, con candado y
+|             "Disponible más adelante". No es un enlace: no se puede pulsar
+|             ni recibe el foco. Su formulario se rehará más adelante
+|             (PENDIENTES.md, F-19)
 |
 --}}
 <x-layouts.app>
+    <x-slot:title>Crear paciente</x-slot:title>
 
-    {{-- Título de la pestaña --}}
+    <x-slot:styles>
+        <link rel="stylesheet" href="{{ versioned_asset('css/05-pages/teacher-dashboard.css') }}">
+        <link rel="stylesheet" href="{{ versioned_asset('css/05-pages/patient-form.css') }}">
+    </x-slot:styles>
 
-    <x-slot name="title">Crear Paciente Virtual</x-slot>
+    <div class="teacher-panel">
+        <x-ui.breadcrumbs :items="[['label' => 'Mi panel', 'href' => route('teacher.dashboard')], ['label' => 'Mis pacientes', 'href' => route('teacher.patients.index')], ['label' => 'Nuevo paciente']]" />
 
-    <x-slot name="styles">
-        <link
-            href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&display=swap"
-            rel="stylesheet">
-        <link href="{{ asset('css/select-mode.css') }}" rel="stylesheet">
-    </x-slot>
-
-    <x-slot name="topbar">
-        <div class="topbar">
-            <div class="topbar-left">
-                <div class="topbar-title">Nuevo Paciente</div>
-                <div class="topbar-subtitle">Elige el modo de creación</div>
-            </div>
-            <div class="topbar-right">
-                @if(request('origen') !== 'admin')
-                    @php
-                        $backRoute = request('origen') === 'dashboard'
-                            ? route('teacher.dashboard')
-                            : route('teacher.patients.index');
-
-                        $backLabel = request('origen') === 'dashboard'
-                            ? 'Dashboard'
-                            : 'Mis Pacientes';
-                    @endphp
-                @else
-                    @php
-                        $backRoute = route('admin.patients.index');
-                        $backLabel = 'Volver a la lista de Pacientes';
-                    @endphp
-                @endif
-                {{-- DESPUÉS --}}
-
-
-                <a href="{{ $backRoute }}" class="btn btn-ghost btn-sm">
-                    <i data-lucide="arrow-left"></i>
-                    {{ $backLabel }}
-                </a>
-            </div>
+        <div class="mode-intro">
+            <h1 class="teacher-panel__title">Crear paciente</h1>
+            <p class="mode-intro__help">Elige cómo quieres describir el caso</p>
         </div>
-    </x-slot>
 
-    <div class="mode-split">
-
-        {{-- ===== MODO BÁSICO ===== --}}
-        <a href="{{ route('teacher.patients.create.basic') }}{{ request('origen') ? '?origen=' . request('origen') : '' }}" class="mode-half mode-basic">
-            <div class="mode-half-blob" aria-hidden="true"></div>
-            <div class="mode-half-inner">
-                <div class="mode-half-tag">
-                    <i data-lucide="zap"></i>
-                    Recomendado
+        <ul class="teacher-panel__grid">
+            <li>
+                <a class="teacher-access teacher-access--lavender mode-card" href="{{ route('teacher.patients.create.basic') }}" data-transition-title="Nuevo paciente">
+                    <x-ui.icon name="file-text" class="teacher-access__icon" />
+                    <span class="teacher-access__label">Básico</span>
+                    <span class="mode-card__text">Un formulario con lo esencial del caso. El sistema prepara solo las instrucciones para la IA.</span>
+                </a>
+            </li>
+            <li>
+                <div class="teacher-access mode-card mode-card--locked" aria-describedby="mode-advanced-note">
+                    <x-ui.icon name="lock" class="teacher-access__icon" />
+                    <span class="teacher-access__label">Avanzado</span>
+                    <span class="mode-card__text">Control total: gatillos emocionales, contradicciones y eventos de cierre.</span>
+                    <span class="mode-card__note" id="mode-advanced-note">Disponible más adelante</span>
                 </div>
-                <h2 class="mode-half-title">Modo<br>Básico</h2>
-                <p class="mode-half-desc">
-                    Formulario guiado de 5 secciones.<br>
-                    Listo en 5–10 minutos.
-                </p>
-                <ul class="mode-half-features">
-                    <li><i data-lucide="check"></i> Identidad y contexto del paciente</li>
-                    <li><i data-lucide="check"></i> Síntomas con reglas de revelación</li>
-                    <li><i data-lucide="check"></i> 11 personalidades con preview</li>
-                    <li><i data-lucide="check"></i> Verbosidad y conocimiento médico</li>
-                    <li><i data-lucide="check"></i> Preocupaciones ocultas</li>
-                </ul>
-                <div class="mode-half-cta">
-                    Empezar
-                    <i data-lucide="arrow-right"></i>
-                </div>
-            </div>
-        </a>
-
-        {{-- Divisor central --}}
-        <div class="mode-divider"><span>o</span></div>
-
-        {{-- ===== MODO AVANZADO ===== --}}
-        <a href="#" class="mode-half mode-advanced">
-            <div class="mode-half-blob" aria-hidden="true"></div>
-            <div class="mode-half-inner">
-                <div class="mode-half-tag">
-                    <i data-lucide="flask-conical"></i>
-                    Control total
-                </div>
-                <h2 class="mode-half-title">Modo<br>Avanzado</h2>
-                <p class="mode-half-desc">
-                    Wizard de 5 pasos con máximo detalle.<br>
-                    Listo en 15–30 minutos.
-                </p>
-                <ul class="mode-half-features">
-                    <li><i data-lucide="check"></i> Todo lo del Modo Básico</li>
-                    <li><i data-lucide="check"></i> Medicación con adherencia</li>
-                    <li><i data-lucide="check"></i> Contradicciones intencionales</li>
-                    <li><i data-lucide="check"></i> Reglas Si/Entonces para la IA</li>
-                    <li><i data-lucide="check"></i> Gatillos emocionales y cierre</li>
-                </ul>
-                <div class="mode-half-cta">
-                    Empezar
-                    <i data-lucide="arrow-right"></i>
-                </div>
-            </div>
-        </a>
-
+            </li>
+        </ul>
     </div>
-
 </x-layouts.app>

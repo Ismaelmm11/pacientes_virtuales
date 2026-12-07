@@ -1,0 +1,203 @@
+/*
+|--------------------------------------------------------------------------
+| Botón — .btn
+|--------------------------------------------------------------------------
+|
+| Las variantes solo redefinen variables locales. La regla base no se
+| repite nunca: así un botón nuevo cuesta tres líneas.
+|
+| Todos llevan relieve (canto y sombra dura, ver tokens.css) y se hunden
+| al pulsarlos: se desplazan hacia su sombra y la sombra encoge.
+|
+|   .btn--primary   acción principal de la pantalla (una por vista)
+|   .btn--solid     el botón oscuro del diseño de referencia
+|   .btn--soft      acción secundaria con color
+|   .btn--ghost     acción terciaria, con el fondo de la página
+|   .btn--danger    destructiva
+|
+|   Con el color de un estado (los de la insignia .badge--tag):
+|   .btn--available / --progress / --review / --done
+|
+| No se puede pulsar:  aria-disabled="true" (sigue recibiendo el foco y el
+| lector lo anuncia como no disponible; mejor que disabled, que lo oculta
+| del teclado). Acompañarlo de aria-describedby con el porqué.
+|
+|   .btn--sm / .btn--lg / .btn--block / .btn--icon / .btn--pill
+|
+| Uso:  <button class="btn btn--primary" type="button">Guardar</button>
+|
+*/
+
+@layer components {
+
+  .btn {
+    --btn-bg:       var(--surface-card);
+    --btn-bg-hover: var(--surface-sunken);
+    --btn-ink:      var(--ink);
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2xs);
+    /* 44px: tamaño mínimo de diana táctil */
+    min-height: 2.75rem;
+    padding-inline: var(--space-md);
+    padding-block: var(--space-2xs);
+
+    font-family: var(--font-text);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-text-bold);
+    line-height: 1;
+    letter-spacing: var(--tracking-wide);
+    text-decoration: none;
+    white-space: nowrap;
+
+    color: var(--btn-ink);
+    background-color: var(--btn-bg);
+    border: var(--relief-width) solid var(--relief-edge);
+    border-radius: var(--radius-md);
+    box-shadow: var(--relief-sm);
+    user-select: none;
+
+    transition:
+      background-color var(--duration-fast) var(--ease-out-quart),
+      color            var(--duration-fast) var(--ease-out-quart),
+      transform        var(--duration-instant) var(--ease-out-quart),
+      box-shadow       var(--duration-instant) var(--ease-out-quart);
+  }
+
+  .btn:hover {
+    background-color: var(--btn-bg-hover);
+    color: var(--btn-ink);
+    transform: translate(calc(var(--relief-offset-sm) - 1px), calc(var(--relief-offset-sm) - 1px));
+    box-shadow: var(--relief-hover);
+  }
+
+  .btn:active {
+    transform: translate(var(--relief-offset-sm), var(--relief-offset-sm));
+    box-shadow: none;
+  }
+
+  /* El anillo de foco se suma a la sombra: si la sustituyera, el botón
+     perdería el relieve justo al llegar con el teclado */
+  .btn:focus-visible {
+    box-shadow: var(--relief-sm), var(--focus-ring);
+  }
+
+  .btn:hover:focus-visible {
+    box-shadow: var(--relief-hover), var(--focus-ring);
+  }
+
+  .btn:disabled,
+  .btn[aria-disabled="true"] {
+    opacity: 0.5;
+    cursor: not-allowed;
+    background-color: var(--btn-bg);
+    transform: none;
+    box-shadow: var(--relief-sm);
+  }
+
+  .btn[aria-disabled="true"]:focus-visible {
+    box-shadow: var(--relief-sm), var(--focus-ring);
+  }
+
+  .btn svg {
+    width: 1.125em;
+    height: 1.125em;
+    flex-shrink: 0;
+  }
+
+  /* --- Variantes --------------------------------------------------------- */
+
+  .btn--primary {
+    --btn-bg:       var(--action);
+    --btn-bg-hover: var(--action-hover);
+    --btn-ink:      var(--action-ink);
+  }
+
+  .btn--solid {
+    --btn-bg:       var(--solid);
+    --btn-bg-hover: var(--solid-hover);
+    --btn-ink:      var(--solid-ink);
+  }
+
+  .btn--soft {
+    --btn-bg:       var(--action-soft);
+    --btn-bg-hover: color-mix(in oklch, var(--action-soft), var(--action) 14%);
+    --btn-ink:      var(--action-soft-ink);
+  }
+
+  /* Con relieve no puede ser transparente: la sombra se vería a través */
+  .btn--ghost {
+    --btn-bg:       var(--surface-page);
+    --btn-bg-hover: var(--surface-sunken);
+  }
+
+  .btn--danger {
+    --btn-bg:       var(--surface-card);
+    --btn-bg-hover: var(--danger-fill);
+    --btn-ink:      var(--danger-soft-ink);
+  }
+
+  /* --- Color de estado (paciente del alumno) -----------------------------
+     Al pasar el ratón se oscurecen dentro de su color. Contraste de la
+     tinta en tokens.css (--status-*). */
+
+  .btn--available {
+    --btn-bg:       var(--status-available);
+    --btn-bg-hover: color-mix(in oklch, var(--status-available), black 15%);
+    --btn-ink:      var(--status-available-ink);
+  }
+
+  .btn--progress {
+    --btn-bg:       var(--status-progress);
+    --btn-bg-hover: color-mix(in oklch, var(--status-progress), black 15%);
+    --btn-ink:      var(--status-progress-ink);
+  }
+
+  .btn--review {
+    --btn-bg:       var(--status-review);
+    --btn-bg-hover: color-mix(in oklch, var(--status-review), black 10%);
+    --btn-ink:      var(--status-review-ink);
+  }
+
+  .btn--done {
+    --btn-bg:       var(--status-done);
+    --btn-bg-hover: color-mix(in oklch, var(--status-done), black 10%);
+    --btn-ink:      var(--status-done-ink);
+  }
+
+  /* --- Tamaños ----------------------------------------------------------- */
+
+  .btn--sm {
+    min-height: 2.25rem;
+    padding-inline: var(--space-sm);
+    font-size: var(--text-xs);
+    border-radius: var(--radius-sm);
+  }
+
+  .btn--lg {
+    min-height: 3.25rem;
+    padding-inline: var(--space-lg);
+    font-size: var(--text-base);
+  }
+
+  .btn--block {
+    width: 100%;
+  }
+
+  /* Botón solo con icono: OBLIGATORIO añadir aria-label */
+  .btn--icon {
+    width: 2.75rem;
+    padding: 0;
+  }
+
+  .btn--icon.btn--sm {
+    width: 2.25rem;
+  }
+
+  .btn--pill {
+    border-radius: var(--radius-full);
+  }
+
+}

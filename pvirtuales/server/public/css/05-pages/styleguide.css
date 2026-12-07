@@ -1,0 +1,407 @@
+/*
+|--------------------------------------------------------------------------
+| Guía de estilos — public/guia-estilos.html
+|--------------------------------------------------------------------------
+|
+| Solo la maquetación de la propia guía. Los componentes que se muestran
+| en ella son los reales de 04-components: aquí no se redefine ninguno.
+|
+*/
+
+@layer pages {
+
+  /* --- Cabecera ---------------------------------------------------------- */
+
+  .sg-header {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-header);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    min-height: var(--header-height);
+    padding-inline: var(--gutter);
+    background-color: var(--surface-page);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .sg-brand {
+    font-family: var(--font-heading);
+    font-size: var(--text-xl);
+    font-weight: var(--weight-heading);
+    letter-spacing: var(--tracking-tight);
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .sg-brand:hover {
+    color: var(--ink);
+  }
+
+  .sg-header__end {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+  }
+
+  .sg-header__note {
+    font-size: var(--text-xs);
+    color: var(--ink-subtle);
+  }
+
+  /* --- Estructura -------------------------------------------------------- */
+
+  .sg-main {
+    display: grid;
+    /* Evita que la columna crezca con su contenido más ancho (WCAG 1.4.10) */
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3xl);
+    max-width: var(--content-max);
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+    padding-block: var(--space-xl) var(--space-3xl);
+  }
+
+  .sg-hero {
+    display: grid;
+    gap: var(--space-md);
+    padding-block: var(--space-lg) var(--space-sm);
+  }
+
+  .sg-hero h1 {
+    font-size: var(--display-xl);
+  }
+
+  .sg-hero p {
+    font-size: var(--text-lg);
+    color: var(--ink-muted);
+  }
+
+  .sg-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2xs);
+  }
+
+  .sg-nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.5rem;
+    padding-inline: var(--space-sm);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-text-medium);
+    color: var(--ink);
+    text-decoration: none;
+    background-color: var(--surface-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-full);
+    transition: border-color var(--duration-fast) var(--ease-out-quart);
+  }
+
+  .sg-nav a:hover {
+    color: var(--ink);
+    border-color: var(--border-strong);
+  }
+
+  .sg-section {
+    display: grid;
+    /* Evita que la columna crezca con su contenido más ancho (WCAG 1.4.10) */
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-xl);
+    scroll-margin-top: calc(var(--header-height) + var(--space-md));
+  }
+
+  .sg-section__head {
+    display: grid;
+    gap: var(--space-xs);
+  }
+
+  .sg-section__head p {
+    color: var(--ink-muted);
+  }
+
+  .sg-block {
+    display: grid;
+    /* Evita que la columna crezca con su contenido más ancho (WCAG 1.4.10) */
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-sm);
+  }
+
+  .sg-block > p {
+    font-size: var(--text-sm);
+    color: var(--ink-muted);
+  }
+
+  .sg-panel {
+    display: grid;
+    /* Evita que la columna crezca con su contenido más ancho (WCAG 1.4.10) */
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-md);
+    padding: var(--space-md);
+    background-color: var(--surface-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-xl);
+  }
+
+  .sg-demo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-xs);
+  }
+
+  .sg-label {
+    font-size: var(--text-xs);
+    color: var(--ink-subtle);
+  }
+
+  /* --- Muestras de color ------------------------------------------------- */
+
+  .sg-swatches {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+    gap: var(--space-md) var(--space-sm);
+  }
+
+  .sg-swatch {
+    display: grid;
+    gap: 0.2rem;
+    align-content: start;
+  }
+
+  .sg-swatch__chip {
+    aspect-ratio: 4 / 3;
+    margin-bottom: var(--space-2xs);
+    background-color: var(--sw);
+    border: 1px solid color-mix(in oklch, var(--ink) 10%, transparent);
+    border-radius: var(--radius-lg);
+  }
+
+  .sg-swatch__name {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-text-bold);
+  }
+
+  .sg-swatch__token,
+  .sg-swatch__hex {
+    font-size: var(--text-xs);
+    color: var(--ink-subtle);
+  }
+
+  .sg-fills {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    gap: var(--space-sm);
+  }
+
+  .sg-fill {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--space-md);
+    min-height: 9rem;
+    padding: var(--space-md);
+    color: var(--fill-ink);
+    background-color: var(--sw);
+    border-radius: var(--radius-lg);
+  }
+
+  .sg-fill__big {
+    font-family: var(--font-heading);
+    font-size: var(--display-sm);
+    font-weight: var(--weight-heading);
+    line-height: 1;
+  }
+
+  .sg-fill__info {
+    display: grid;
+    gap: 0.1rem;
+    font-size: var(--text-xs);
+  }
+
+  .sg-chart {
+    display: flex;
+    height: 3.5rem;
+    gap: 3px;
+  }
+
+  .sg-chart span {
+    flex: 1;
+    background-color: var(--sw);
+  }
+
+  .sg-chart span:first-child { border-radius: var(--radius-md) 0 0 var(--radius-md); }
+  .sg-chart span:last-child  { border-radius: 0 var(--radius-md) var(--radius-md) 0; }
+
+  /* --- Tipografía ---------------------------------------------------------- */
+
+  .sg-type-row {
+    display: grid;
+    grid-template-columns: minmax(0, 13rem) minmax(0, 1fr);
+    align-items: baseline;
+    gap: var(--space-md);
+    padding-block: var(--space-sm);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .sg-type-row:last-child {
+    border-bottom: none;
+  }
+
+  .sg-type-meta {
+    display: grid;
+    gap: 0.15rem;
+    font-size: var(--text-xs);
+    color: var(--ink-subtle);
+  }
+
+  .sg-type-meta strong {
+    color: var(--ink);
+  }
+
+  .sg-sample-display-xl { font-family: var(--font-heading); font-size: var(--display-xl); font-weight: var(--weight-heading); line-height: var(--leading-tight); }
+  .sg-sample-display-lg { font-family: var(--font-heading); font-size: var(--display-lg); font-weight: var(--weight-heading); line-height: var(--leading-tight); }
+  .sg-sample-display-md { font-family: var(--font-heading); font-size: var(--display-md); font-weight: var(--weight-heading); line-height: var(--leading-tight); }
+  .sg-sample-display-sm { font-family: var(--font-heading); font-size: var(--display-sm); font-weight: var(--weight-heading-soft); line-height: var(--leading-tight); }
+  .sg-sample-script-lg  { font-family: var(--font-accent);  font-size: var(--script-lg); line-height: 1; }
+  .sg-sample-script-md  { font-family: var(--font-accent);  font-size: var(--script-md); line-height: 1; }
+  .sg-sample-text-xl    { font-size: var(--text-xl); }
+  .sg-sample-text-lg    { font-size: var(--text-lg); }
+  .sg-sample-text-base  { font-size: var(--text-base); }
+  .sg-sample-text-sm    { font-size: var(--text-sm); }
+  .sg-sample-text-xs    { font-size: var(--text-xs); }
+
+  .sg-weights {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm) var(--space-lg);
+  }
+
+  .sg-weights span:nth-child(1) { font-weight: 300; }
+  .sg-weights span:nth-child(2) { font-weight: var(--weight-text); }
+  .sg-weights span:nth-child(3) { font-weight: var(--weight-text-medium); }
+  .sg-weights span:nth-child(4) { font-weight: var(--weight-text-bold); }
+
+  .sg-pairing {
+    display: grid;
+    gap: var(--space-sm);
+    padding: var(--space-xl) var(--space-lg);
+    background-color: var(--fill-lavender);
+    color: var(--fill-ink);
+    border-radius: var(--radius-2xl);
+  }
+
+  .sg-pairing h2,
+  .sg-pairing p {
+    color: inherit;
+  }
+
+  /* --- Formularios y tarjetas -------------------------------------------- */
+
+  .sg-form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: var(--space-md);
+  }
+
+  .sg-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+    gap: var(--space-sm);
+  }
+
+  .sg-person {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    font-size: var(--text-sm);
+  }
+
+  .sg-person small {
+    display: block;
+    font-size: var(--text-xs);
+  }
+
+  .sg-stat {
+    font-family: var(--font-heading);
+    font-size: var(--display-md);
+    font-weight: var(--weight-heading);
+    line-height: 1;
+  }
+
+  /* Caja redimensionable: arrastra la esquina para ver el modo tarjeta */
+  .sg-resizable {
+    resize: horizontal;
+    overflow: auto;
+    /* min() para no forzar desbordamiento a 320px (WCAG 1.4.10) */
+    min-width: min(18rem, 100%);
+    max-width: 100%;
+    padding: var(--space-sm);
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius-lg);
+  }
+
+  /* --- Forma y espacio ---------------------------------------------------- */
+
+  .sg-space-row {
+    display: grid;
+    grid-template-columns: 9rem 1fr;
+    align-items: center;
+    gap: var(--space-sm);
+    font-size: var(--text-xs);
+  }
+
+  .sg-space-bar {
+    width: var(--sw);
+    height: 0.75rem;
+    background-color: var(--action);
+    border-radius: var(--radius-full);
+  }
+
+  .sg-shapes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+    gap: var(--space-md);
+  }
+
+  .sg-shape {
+    display: grid;
+    align-content: end;
+    aspect-ratio: 1;
+    padding: var(--space-sm);
+    font-size: var(--text-xs);
+    color: var(--ink-muted);
+    background-color: var(--surface-card);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .sg-shape--shadow {
+    border-color: transparent;
+    border-radius: var(--radius-lg);
+  }
+
+  /* --- Pie ---------------------------------------------------------------- */
+
+  .sg-footer {
+    padding: var(--space-lg) var(--gutter);
+    font-size: var(--text-xs);
+    color: var(--ink-subtle);
+    text-align: center;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  /* --- Estrecho ----------------------------------------------------------- */
+
+  @media (max-width: 40rem) {
+    .sg-type-row {
+      grid-template-columns: 1fr;
+      gap: var(--space-2xs);
+    }
+
+    .sg-header__note {
+      display: none;
+    }
+  }
+
+}

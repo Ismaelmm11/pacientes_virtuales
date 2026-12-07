@@ -1,0 +1,92 @@
+/*
+|--------------------------------------------------------------------------
+| Ventana de confirmación — .dialog
+|--------------------------------------------------------------------------
+|
+| Ventana modal centrada, con relieve, para confirmar una acción antes de
+| hacerla (salir de la consulta, finalizarla, enviar un cuestionario…).
+| Marcado en resources/views/components/ui/dialog.blade.php.
+|
+| Va sobre el <dialog> nativo abierto con showModal(): el navegador ya
+| mantiene el foco dentro, la cierra con Esc y bloquea lo de detrás para
+| el teclado y el lector de pantalla. El velo es ::backdrop.
+|
+|   .dialog__title     titular (un <h2>)
+|   .dialog__text      explicación
+|   .dialog__body      contenido extra (un campo, una lista…)
+|   .dialog__actions   botones. El principal va el ÚLTIMO en el HTML: así
+|                      queda a la derecha en escritorio y arriba en
+|                      pantallas estrechas (o si no caben en una fila)
+|
+| Entrada: sube un poco y aparece (solo transform y opacity). Con "reducir
+| movimiento", el reset la deja en 0 s y aparece sin más.
+|
+*/
+
+@layer components {
+
+  .dialog {
+    width: min(36rem, 100% - 2 * var(--gutter));
+    /* El reset quita los márgenes y, con ellos, el centrado del navegador */
+    margin: auto;
+    max-height: calc(100dvh - 2 * var(--space-md));
+    padding: var(--space-lg);
+    overflow-y: auto;
+    color: var(--ink);
+    background-color: var(--surface-overlay);
+    border: var(--relief-width) solid var(--relief-edge);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--relief-md);
+  }
+
+  .dialog[open] {
+    animation: dialog-in var(--duration-normal) var(--ease-out-quart);
+  }
+
+  .dialog::backdrop {
+    background-color: var(--surface-scrim);
+  }
+
+  .dialog__title {
+    font-size: var(--display-sm);
+    font-weight: var(--weight-heading);
+  }
+
+  .dialog__text {
+    margin-top: var(--space-xs);
+    color: var(--ink-muted);
+  }
+
+  .dialog__body {
+    margin-top: var(--space-md);
+  }
+
+  .dialog__actions {
+    display: flex;
+    flex-wrap: wrap-reverse;
+    justify-content: flex-end;
+    gap: var(--space-xs);
+    margin-top: var(--space-lg);
+  }
+
+  /* En pantallas estrechas, los botones a todo el ancho y el principal arriba */
+  @media (width < 40rem) {
+    .dialog {
+      padding: var(--space-md);
+    }
+
+    .dialog__actions {
+      flex-direction: column-reverse;
+    }
+
+    .dialog__actions > .btn {
+      width: 100%;
+    }
+  }
+
+  @keyframes dialog-in {
+    from { opacity: 0; transform: translateY(0.75rem); }
+    to   { opacity: 1; transform: none; }
+  }
+
+}

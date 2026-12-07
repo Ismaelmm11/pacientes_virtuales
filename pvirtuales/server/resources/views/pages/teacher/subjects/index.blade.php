@@ -1,206 +1,111 @@
 {{--
 |--------------------------------------------------------------------------
-| Asignaturas del Profesor — Index
+| Asignaturas del profesor — SubjectController@index
 |--------------------------------------------------------------------------
 |
-| DATOS RECIBIDOS DEL CONTROLADOR:
-|   $ownedSubjects          → Collection de Subject (propietario)
-|   $collaboratingSubjects  → Collection de Subject (colaborador)
+| Idéntica a "Mis pacientes" (decisión de Ismael, 26/11): título que sube
+| por palabras, botón grande "Crear" y las asignaturas en desplegables con
+| su color. Al abrir una se ve su ficha (<x-subject.item>), no una lista.
+|
+|   Mis asignaturas   las suyas: Alumnos, Profesores colaboradores,
+|                     Editar y Eliminar
+|   Colaboro en       sección aparte (decisión de Ismael): sin Editar ni
+|                     Eliminar, con el nombre del dueño
+|   Crear / Editar    en el sitio, con <x-subject.form>; se envían por
+|                     detrás (B-34)
+|   Eliminar          aviso con lo que se pierde y escribir el nombre
+|                     (B-35: el servidor borra sus pacientes en cascada)
+|
+| Alumnos y Profesores colaboradores llevan a teacher.subjects.show, la
+| siguiente pantalla del rediseño.
+|
+| Datos: $ownedSubjects (con students, collaborators, patients) y
+| $collaboratingSubjects (con students, patients, creator). A estas se les
+| cargan aquí los colaboradores con loadMissing().
+|
+| Comportamiento en js/pages/teacher-subjects.js; estilos en
+| 05-pages/teacher-subjects.css y 04-components/patient-list.css.
 |
 --}}
+@php
+    $collaboratingSubjects->loadMissing('collaborators');
+@endphp
 
 <x-layouts.app>
+    <x-slot:title>Mis asignaturas</x-slot:title>
 
-    <x-slot name="title">Asignaturas</x-slot>
+    <x-slot:styles>
+        <link rel="stylesheet" href="{{ versioned_asset('css/05-pages/teacher-subjects.css') }}">
+    </x-slot:styles>
 
-    <x-slot name="styles">
-        <link href="{{ asset('css/dashboard.css') }}" rel="stylesheet">
-    </x-slot>
+    <div class="teacher-subjects" data-teacher-subjects>
 
-    <x-slot name="topbar">
-        <div class="topbar">
-            <div class="topbar-left">
-                <div class="topbar-title">Mis Asignaturas</div>
-                <div class="topbar-subtitle">Gestiona tus asignaturas y alumnos</div>
-            </div>
-            <div class="topbar-right">
-                <a href="{{ route('teacher.subjects.create') }}" class="btn btn-primary btn-sm">
-                    <i data-lucide="plus"></i>
-                    Nueva Asignatura
-                </a>
-            </div>
-        </div>
-    </x-slot>
+        <x-ui.breadcrumbs :items="[['label' => 'Mi panel', 'href' => route('teacher.dashboard')], ['label' => 'Mis asignaturas']]" />
 
-    {{-- ================================================================
-         ASIGNATURAS PROPIAS
-         ================================================================ --}}
-
-    <div class="card">
-        <div class="card-header">
-            <div class="card-header-title">
-                <i data-lucide="book-open"></i>
-                Mis asignaturas
-            </div>
+        <div class="teacher-subjects__intro">
+            <h1 class="teacher-subjects__title" data-panel-title data-reveal>Mis asignaturas</h1>
+            {{-- Con JavaScript, el formulario se abre en el sitio; sin él, es un
+                 enlace a su página (subjects/create, Ismael 02/12) --}}
+            <a class="btn btn--primary btn--lg teacher-subjects__create" href="{{ route('teacher.subjects.create') }}" data-create-subject data-transition-title="Nueva asignatura" data-panel-help data-reveal>
+                <x-ui.icon name="plus" />
+                Crear
+            </a>
         </div>
 
-        @if($ownedSubjects->isEmpty())
-            <div class="empty-state">
-                <div class="empty-state-icon">
-                    <i data-lucide="book-x"></i>
-                </div>
-                <div class="empty-state-title">Aún no tienes asignaturas</div>
-                <div class="empty-state-text">
-                    Crea tu primera asignatura para empezar a gestionar tus alumnos y pacientes virtuales.
-                </div>
-                <a href="{{ route('teacher.subjects.create') }}" class="btn btn-primary mt-md">
-                    <i data-lucide="plus"></i>
-                    Crear primera asignatura
-                </a>
-            </div>
-        @else
-            <div class="table-wrapper" style="border: none; border-radius: 0;">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Asignatura</th>
-                            <th>Código</th>
-                            <th>Institución</th>
-                            <th>Alumnos</th>
-                            <th>Pacientes</th>
-                            <th class="actions">Acciones</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($ownedSubjects as $subject)
-                            <tr>
-                                <td>
-                                    <div class="subject-name">{{ $subject->name }}</div>
-                                </td>
-                                <td>
-                                    <span class="text-muted text-sm">{{ $subject->code }}</span>
-                                </td>
-                                <td>
-                                    <span class="text-muted text-sm">{{ $subject->institution }}</span>
-                                </td>
-                                <td>
-                                    <span class="badge badge-secondary">
-                                        {{ $subject->students->count() }} alumnos
-                                    </span>
-                                </td>
-                                <td>
-                                    <span class="badge badge-primary">
-                                        {{ $subject->patients->count() }} pacientes
-                                    </span>
-                                </td>
-                                <td class="actions">
-                                    <div class="row-actions">
+        {{-- Avisos del JS tras guardar (la lista se recarga) --}}
+        <div data-subjects-flash></div>
+        <template data-flash-template="success"><x-ui.alert intent="success"><span data-flash-text></span></x-ui.alert></template>
+        <template data-flash-template="danger"><x-ui.alert intent="danger"><span data-flash-text></span></x-ui.alert></template>
 
-                                        {{-- Ver detalle --}}
-                                        <a href="{{ route('teacher.subjects.show', $subject) }}"
-                                           class="btn-action"
-                                           title="Ver asignatura">
-                                            <i data-lucide="eye"></i>
-                                        </a>
+        {{-- Aquí crece el formulario de "Crear" --}}
+        <div class="teacher-subjects__new" data-create-slot></div>
+        <template data-create-template><x-subject.form /></template>
 
-                                        {{-- Editar --}}
-                                        <a href="{{ route('teacher.subjects.edit', $subject) }}"
-                                           class="btn-action"
-                                           title="Editar asignatura">
-                                            <i data-lucide="pencil"></i>
-                                        </a>
+        <section class="teacher-subjects__group" aria-labelledby="owned-title">
+            @if ($collaboratingSubjects->isNotEmpty())
+                <h2 class="teacher-subjects__heading" id="owned-title">Mis asignaturas</h2>
+            @else
+                <h2 class="sr-only" id="owned-title">Mis asignaturas</h2>
+            @endif
 
-                                        {{-- Eliminar --}}
-                                        <form action="{{ route('teacher.subjects.destroy', $subject) }}"
-                                              method="POST"
-                                              style="display: inline;"
-                                              onsubmit="return confirm('¿Eliminar esta asignatura? Se eliminarán también todos sus pacientes, alumnos y simulaciones. Esta acción no se puede deshacer.')">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit"
-                                                    class="btn-action btn-action-danger"
-                                                    title="Eliminar asignatura">
-                                                <i data-lucide="trash-2"></i>
-                                            </button>
-                                        </form>
+            @forelse ($ownedSubjects as $subject)
+                <x-subject.item :subject="$subject" />
+            @empty
+                <p class="teacher-subjects__empty">Todavía no has creado ninguna asignatura. Empieza con "Crear".</p>
+            @endforelse
+        </section>
 
-                                    </div>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
+        @if ($collaboratingSubjects->isNotEmpty())
+            <section class="teacher-subjects__group" aria-labelledby="collaborating-title">
+                <h2 class="teacher-subjects__heading" id="collaborating-title">Colaboro en</h2>
+                <p class="teacher-subjects__help">Asignaturas de otros profesores en las que puedes crear pacientes. Solo su dueño puede editarlas o eliminarlas.</p>
+                @foreach ($collaboratingSubjects as $subject)
+                    <x-subject.item :subject="$subject" :owner="false" />
+                @endforeach
+            </section>
         @endif
     </div>
 
-    {{-- ================================================================
-         ASIGNATURAS DONDE ES COLABORADOR
-         ================================================================ --}}
-
-    @if($collaboratingSubjects->isNotEmpty())
-        <div class="card mt-lg">
-            <div class="card-header">
-                <div class="card-header-title">
-                    <i data-lucide="users"></i>
-                    Asignaturas donde colaboro
-                </div>
-            </div>
-
-            <div class="table-wrapper" style="border: none; border-radius: 0;">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Asignatura</th>
-                            <th>Código</th>
-                            <th>Institución</th>
-                            <th>Propietario</th>
-                            <th>Alumnos</th>
-                            <th>Pacientes</th>
-                            <th class="actions">Acciones</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($collaboratingSubjects as $subject)
-                            <tr>
-                                <td>
-                                    <div class="subject-name">{{ $subject->name }}</div>
-                                </td>
-                                <td>
-                                    <span class="text-muted text-sm">{{ $subject->code }}</span>
-                                </td>
-                                <td>
-                                    <span class="text-muted text-sm">{{ $subject->institution }}</span>
-                                </td>
-                                <td>
-                                    <span class="text-muted text-sm">{{ $subject->creator->full_name }}</span>
-                                </td>
-                                <td>
-                                    <span class="badge badge-secondary">
-                                        {{ $subject->students->count() }} alumnos
-                                    </span>
-                                </td>
-                                <td>
-                                    <span class="badge badge-primary">
-                                        {{ $subject->patients->count() }} pacientes
-                                    </span>
-                                </td>
-                                <td class="actions">
-                                    <div class="row-actions">
-                                        {{-- Solo puede ver, no editar ni eliminar --}}
-                                        <a href="{{ route('teacher.subjects.show', $subject) }}"
-                                           class="btn-action"
-                                           title="Ver asignatura">
-                                            <i data-lucide="eye"></i>
-                                        </a>
-                                    </div>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+    {{-- Eliminar: aviso con lo que se pierde y escribir el nombre --}}
+    <dialog class="dialog subject-delete" id="subject-delete" aria-labelledby="subject-delete-title" aria-describedby="subject-delete-text" data-delete-dialog>
+        <h2 class="dialog__title" id="subject-delete-title" data-delete-title>¿Eliminar la asignatura?</h2>
+        <p class="dialog__text" id="subject-delete-text" data-delete-text></p>
+        <div class="dialog__body">
+            <div class="field">
+                <label class="field__label" for="subject-delete-name" data-delete-label>Escribe el nombre de la asignatura para confirmar</label>
+                <input class="input" type="text" id="subject-delete-name" autocomplete="off" spellcheck="false" aria-describedby="subject-delete-hint" data-delete-input>
+                <p class="field__hint" id="subject-delete-hint">Tal cual aparece en la lista.</p>
             </div>
         </div>
-    @endif
+        <div class="dialog__actions">
+            <button class="btn btn--ghost" type="button" data-dialog-cancel>Cancelar</button>
+            <button class="btn btn--danger" type="button" aria-disabled="true" aria-describedby="subject-delete-hint" data-dialog-confirm>Eliminar</button>
+        </div>
+    </dialog>
 
+    <x-slot:scripts>
+        <script src="{{ versioned_asset('js/vendor/gsap.min.js') }}" defer></script>
+        <script src="{{ versioned_asset('js/vendor/SplitText.min.js') }}" defer></script>
+        <script src="{{ versioned_asset('js/pages/teacher-subjects.js') }}" type="module"></script>
+    </x-slot:scripts>
 </x-layouts.app>

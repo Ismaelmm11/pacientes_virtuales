@@ -1,365 +1,337 @@
 {{--
 |--------------------------------------------------------------------------
-| Detalle de Asignatura
+| Una asignatura: alumnos y colaboradores — SubjectController@show
 |--------------------------------------------------------------------------
 |
-| DATOS RECIBIDOS DEL CONTROLADOR:
-| $subject → Subject con relaciones: students, collaborators, patients, creator
+| Se llega desde "Mis asignaturas" con los botones Alumnos (#alumnos) y
+| Profesores colaboradores (#colaboradores). Plan aprobado por Ismael
+| (27/11):
+|
+|   Pestañas    "Alumnos (n)" y "Profesores colaboradores (n)". Sin
+|               JavaScript se ven las dos secciones una debajo de otra
+|   Alumnos     añadir pegando uno o varios emails (el JS los convierte en
+|               un CSV y usa la importación del servidor; sin JavaScript,
+|               el cuadro admite un email) o subiendo un CSV; resumen de
+|               la importación; lista con Quitar; invitados sin cuenta
+|               con Reenviar
+|   Colabora-   el dueño invita por email, quita y reenvía; quien colabora
+|   dores       solo ve la lista
+|
+| Cada formulario lleva form_target ('students' o 'collaborators'): si el
+| servidor devuelve un error de validación, vuelve en old() y el error se
+| pinta en su sitio.
+|
+| Datos: $subject con students, collaborators y patients. Aquí se carga
+| el dueño y se consultan las invitaciones pendientes (B-39).
+|
+| Comportamiento en js/pages/teacher-subject.js; estilos en
+| 05-pages/teacher-subject.css.
 |
 --}}
+@php
+
+    $subject->loadMissing('creator');
+    $isOwner = $subject->created_by_user_id === auth()->id();
+
+    $byName = fn ($users) => $users->sortBy(fn ($user) => mb_strtolower(trim($user->last_name . ' ' . $user->first_name)), SORT_NATURAL)->values();
+    $students = $byName($subject->students);
+    $collaborators = $byName($subject->collaborators);
+
+    // Invitados sin cuenta: la última invitación de cada email, sin los que
+    // ya se han registrado (B-39)
+    $invitations = \App\Models\UserInvitation::where('subject_id', $subject->id)
+        ->orderByDesc('created_at')
+        ->get()
+        ->unique(fn ($invitation) => mb_strtolower($invitation->email) . '|' . $invitation->role_id);
+    $registered = \App\Models\User::whereIn('email', $invitations->pluck('email'))->pluck('email')->map(fn ($email) => mb_strtolower($email))->all();
+    $pending = $invitations->reject(fn ($invitation) => in_array(mb_strtolower($invitation->email), $registered, true));
+    $pendingStudents = $pending->where('role_id', \App\Models\Role::STUDENT_ID)->values();
+    $pendingTeachers = $pending->where('role_id', \App\Models\Role::TEACHER_ID)->values();
+
+    // Resultado de importar alumnos (BulkEnroll)
+    $bulk = [
+        ['key' => 'bulk_enrolled',         'label' => 'Inscritos',                     'one' => 'inscrito',         'many' => 'inscritos'],
+        ['key' => 'bulk_invited',          'label' => 'Invitados (aún sin cuenta)',    'one' => 'invitado',         'many' => 'invitados'],
+        ['key' => 'bulk_already_enrolled', 'label' => 'Ya estaban inscritos',          'one' => 'ya estaba',        'many' => 'ya estaban'],
+        ['key' => 'bulk_failed',           'label' => 'No se pudo enviar el email',    'one' => 'fallido',          'many' => 'fallidos'],
+    ];
+    $bulkGroups = collect($bulk)->map(fn ($group) => $group + ['emails' => (array) session($group['key'], [])]);
+    $hasBulk = $bulkGroups->contains(fn ($group) => count($group['emails']) > 0);
+    $bulkSummary = $bulkGroups
+        ->filter(fn ($group) => count($group['emails']))
+        ->map(fn ($group) => count($group['emails']) . ' ' . (count($group['emails']) === 1 ? $group['one'] : $group['many']))
+        ->implode(' · ');
+
+    $target = old('form_target');
+    $studentError = $target === 'students' ? ($errors->first('email') ?: $errors->first('file')) : null;
+    $collaboratorError = $target === 'collaborators' ? $errors->first('email') : null;
+
+    $count = fn (int $n, string $one, string $many) => $n . ' ' . ($n === 1 ? $one : $many);
+    $details = collect([$subject->code, $subject->institution])->filter()->implode(' · ');
+@endphp
 
 <x-layouts.app>
+    <x-slot:title>{{ $subject->name }}</x-slot:title>
 
-    <x-slot name="title">{{ $subject->name }}</x-slot>
+    <x-slot:styles>
+        <link rel="stylesheet" href="{{ versioned_asset('css/05-pages/teacher-subject.css') }}">
+    </x-slot:styles>
 
-    <x-slot name="styles">
-        <link href="{{ asset('css/dashboard.css') }}" rel="stylesheet">
-    </x-slot>
+    <div class="teacher-subject" data-teacher-subject data-initial-tab="{{ $target === 'collaborators' ? 'colaboradores' : ($target === 'students' || $hasBulk ? 'alumnos' : '') }}">
 
-    <x-slot name="topbar">
-        <div class="topbar">
-            <div class="topbar-left">
-                <div class="topbar-title">{{ $subject->name }}</div>
-                <div class="topbar-subtitle">{{ $subject->institution }} · {{ $subject->code }}</div>
-            </div>
-            <div class="topbar-right">
-                @if($subject->created_by_user_id === Auth::id())
-                    <a href="{{ route('teacher.subjects.edit', $subject) }}" class="btn btn-ghost btn-sm">
-                        <i data-lucide="pencil"></i>
-                        Editar
-                    </a>
-                @endif
-                <a href="{{ route('teacher.subjects.index') }}" class="btn btn-ghost btn-sm">
-                    <i data-lucide="arrow-left"></i>
-                    Volver
-                </a>
-            </div>
-        </div>
-    </x-slot>
+        <x-ui.breadcrumbs :items="[['label' => 'Mi panel', 'href' => route('teacher.dashboard')], ['label' => 'Mis asignaturas', 'href' => route('teacher.subjects.index')], ['label' => $subject->name]]" />
 
-    {{-- ================================================================
-    PACIENTES
-    ================================================================ --}}
-
-    <div class="card">
-        <div class="card-header">
-            <div class="card-header-title">
-                <i data-lucide="user-round"></i>
-                Pacientes virtuales
-            </div>
-            <a href="{{ route('teacher.patients.create') }}" class="btn btn-primary btn-sm">
-                <i data-lucide="plus"></i>
-                Nuevo Paciente
-            </a>
-        </div>
-
-        @if($subject->patients->isEmpty())
-            <div class="empty-state">
-                <div class="empty-state-icon">
-                    <i data-lucide="user-round-x"></i>
-                </div>
-                <div class="empty-state-title">Aún no hay pacientes</div>
-                <div class="empty-state-text">
-                    Crea el primer paciente virtual para esta asignatura.
-                </div>
-            </div>
-        @else
-            <div class="table-wrapper" style="border: none; border-radius: 0;">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Paciente</th>
-                            <th>Modo</th>
-                            <th>Estado</th>
-                            <th>Creado</th>
-                            <th class="actions">Acciones</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($subject->patients as $patient)
-                            <tr>
-                                <td>
-                                    <div class="patient-name">{{ $patient->case_title }}</div>
-                                    @if($patient->patient_description)
-                                        <div class="patient-desc">{{ $patient->patient_description }}</div>
-                                    @endif
-                                </td>
-                                <td>
-                                    @if($patient->mode === 'basic')
-                                        <span class="badge badge-secondary">Básico</span>
-                                    @else
-                                        <span class="badge badge-primary">Avanzado</span>
-                                    @endif
-                                </td>
-                                <td>
-                                    @if($patient->is_published)
-                                        <span class="badge badge-success">
-                                            <i data-lucide="check"></i>
-                                            Publicado
-                                        </span>
-                                    @else
-                                        <span class="badge badge-warning">
-                                            <i data-lucide="clock"></i>
-                                            Borrador
-                                        </span>
-                                    @endif
-                                </td>
-                                <td class="text-muted text-sm">
-                                    {{ $patient->created_at->diffForHumans() }}
-                                </td>
-                                <td class="actions">
-                                    <div class="row-actions">
-
-                                        {{-- Previsualizar prompt --}}
-                                        <a href="{{ route('teacher.patients.preview', $patient) }}" class="btn-action"
-                                            title="Previsualizar prompt">
-                                            <i data-lucide="eye"></i>
-                                        </a>
-
-                                        {{-- Gestionar test --}}
-                                        <a href="{{ route('teacher.patients.test', $patient) }}" class="btn-action"
-                                            title="Gestionar test">
-                                            <i data-lucide="clipboard-list"></i>
-                                        </a>
-
-                                        {{-- Publicar (solo si está en borrador) --}}
-                                        @if(!$patient->is_published)
-                                            <form action="{{ route('teacher.patients.publish', $patient) }}" method="POST"
-                                                style="display: inline;">
-                                                @csrf
-                                                <button type="submit" class="btn-action btn-action-success"
-                                                    title="Publicar paciente">
-                                                    <i data-lucide="send"></i>
-                                                </button>
-                                            </form>
-                                        @endif
-
-                                        {{-- Eliminar --}}
-                                        <form action="{{ route('teacher.patients.destroy', [$patient, 'show']) }}"
-                                            method="POST" style="display: inline;"
-                                            onsubmit="return confirm('¿Eliminar este paciente? Esta acción no se puede deshacer.')">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="btn-action btn-action-danger"
-                                                title="Eliminar paciente">
-                                                <i data-lucide="trash-2"></i>
-                                            </button>
-                                            </form>
-
-                                    </div>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-        @endif
-    </div>
-
-    {{-- ================================================================
-    ALUMNOS
-    ================================================================ --}}
-
-    <div class="card mt-lg">
-        <div class="card-header">
-            <div class="card-header-title">
-                <i data-lucide="users"></i>
-                Alumnos inscritos
-            </div>
-        </div>
-
-        {{-- Formulario para inscribir alumno --}}
-        {{-- Formulario individual --}}
-        <div class="card-body-form">
-            <form action="{{ route('teacher.subjects.students.enroll', $subject) }}" method="POST" class="form-inline">
-                @csrf
-                <input type="email" name="email" class="form-control @error('email') is-invalid @enderror"
-                    placeholder="Email del alumno" required>
-                <button type="submit" class="btn btn-primary btn-sm">
-                    <i data-lucide="user-plus"></i>
-                    Añadir alumno
-                </button>
-            </form>
-            @error('email')
-                <div class="form-error">{{ $message }}</div>
-            @enderror
-            @if(session('success'))
-                <div class="form-success">{{ session('success') }}</div>
-            @endif
-            @if(session('error'))
-                <div class="form-error">{{ session('error') }}</div>
+        <div class="teacher-subject__intro">
+            <p class="teacher-subject__kicker">Asignatura</p>
+            <h1 class="teacher-subject__title">{{ $subject->name }}</h1>
+            @if ($details || ! $isOwner)
+                <p class="teacher-subject__details">
+                    {{ $details }}
+                    @unless ($isOwner)
+                        @if ($details) · @endif
+                        De {{ $subject->creator?->full_name }}
+                    @endunless
+                </p>
             @endif
         </div>
 
-        {{-- Formulario importación masiva --}}
-        <div class="card-body-form" style="border-top: 1px solid var(--border);">
-            <form action="{{ route('teacher.subjects.students.bulk-enroll', $subject) }}" method="POST"
-                enctype="multipart/form-data" class="form-inline">
-                @csrf
-                <input type="file" name="file" accept=".csv" class="form-control" required>
-                <button type="submit" class="btn btn-secondary btn-sm">
-                    <i data-lucide="upload"></i>
-                    Importar desde CSV
-                </button>
-
-            </form>
-            @if(session('bulk_error'))
-                <div class="form-error">{{ session('bulk_error') }}</div>
-            @endif
+        {{-- Pestañas: las activa el JS --}}
+        <div class="tabs" role="tablist" aria-label="Personas de la asignatura" data-tabs hidden>
+            <button class="tabs__tab" type="button" role="tab" id="tab-alumnos" aria-controls="alumnos" aria-selected="true" data-tab="alumnos">
+                <x-ui.icon name="users" />
+                Alumnos <span class="tabs__count">{{ $students->count() }}</span>
+            </button>
+            <button class="tabs__tab" type="button" role="tab" id="tab-colaboradores" aria-controls="colaboradores" aria-selected="false" tabindex="-1" data-tab="colaboradores">
+                <x-ui.icon name="user" />
+                Profesores colaboradores <span class="tabs__count">{{ $collaborators->count() }}</span>
+            </button>
         </div>
 
-        {{-- Resultados de importación --}}
-        @if(session('bulk_enrolled') || session('bulk_invited') || session('bulk_already_enrolled') || session('bulk_failed'))
-            <div class="card-body-form">
-                @if(session('bulk_enrolled'))
-                    <div class="form-success">
-                        <strong>Inscritos ({{ count(session('bulk_enrolled')) }}):</strong>
-                        {{ implode(', ', session('bulk_enrolled')) }}
-                    </div>
-                @endif
-                @if(session('bulk_invited'))
-                    <div class="form-success">
-                        <strong>Invitación enviada ({{ count(session('bulk_invited')) }}):</strong>
-                        {{ implode(', ', session('bulk_invited')) }}
-                    </div>
-                @endif
-                @if(session('bulk_already_enrolled'))
-                    <div class="form-info">
-                        <strong>Ya inscritos ({{ count(session('bulk_already_enrolled')) }}):</strong>
-                        {{ implode(', ', session('bulk_already_enrolled')) }}
-                    </div>
-                @endif
-                @if(session('bulk_failed'))
-                    <div class="form-error">
-                        <strong>No se pudo enviar el email, vuelve a intentarlo:</strong><br>
-                        @foreach(session('bulk_failed') as $failedEmail)
-                            {{ $failedEmail }}<br>
-                        @endforeach
-                    </div>
-                @endif
-            </div>
-        @endif
+        <div class="subject-panels" data-panels>
 
+            {{-- ============================ ALUMNOS ============================ --}}
+            <section class="subject-panel" id="alumnos" aria-labelledby="alumnos-title" data-panel="alumnos">
+                <h2 class="subject-panel__title tabs-panel__title" id="alumnos-title">Alumnos</h2>
 
-        @if($subject->students->isEmpty())
-            <div class="empty-state">
-                <div class="empty-state-icon">
-                    <i data-lucide="users"></i>
+                <div class="card card--relief subject-add">
+                    <h3 class="subject-add__title">Añadir alumnos</h3>
+                    <p class="subject-add__help">
+                        Quien ya tiene cuenta queda inscrito y recibe un email. Quien no la tiene recibe una invitación para registrarse, que caduca en 24 horas.
+                    </p>
+
+                    @if ($studentError || session('bulk_error'))
+                        <p class="field__error" id="students-error" tabindex="-1" data-form-error>
+                            <x-ui.icon name="circle-alert" />
+                            {{ session('bulk_error') ? 'No hemos encontrado ningún email válido en el archivo.' : ($errors->has('file') ? 'Sube un archivo .csv (o .txt) de menos de 2 MB.' : 'Escribe un email válido.') }}
+                        </p>
+                    @endif
+
+                    {{-- Pegar emails. Sin JavaScript manda un email a students.enroll;
+                         con JavaScript los convierte en un CSV (data-paste-form) --}}
+                    <form class="subject-add__form" method="POST" action="{{ route('teacher.subjects.students.enroll', $subject) }}" novalidate data-paste>
+                        @csrf
+                        <input type="hidden" name="form_target" value="students">
+                        <div class="field">
+                            <label class="field__label" for="students-emails">Emails de los alumnos</label>
+                            <textarea
+                                class="textarea subject-add__emails"
+                                id="students-emails"
+                                name="email"
+                                rows="3"
+                                placeholder="laura@universidad.es, pablo@universidad.es"
+                                aria-describedby="students-emails-hint{{ $studentError ? ' students-error' : '' }}"
+                                @if ($studentError) aria-invalid="true" @endif
+                                data-paste-input
+                            >{{ $target === 'students' ? old('email') : '' }}</textarea>
+                            <p class="field__hint" id="students-emails-hint" data-paste-hint>
+                                Uno o varios: separados por comas, espacios o en líneas distintas. Sirve copiar una columna de Excel.
+                            </p>
+                            <p class="subject-add__count" aria-live="polite" data-paste-count></p>
+                        </div>
+                        <button class="btn btn--primary" type="submit">
+                            <x-ui.icon name="plus" />
+                            Añadir
+                        </button>
+                    </form>
+
+                    {{-- Lo que envía el JS al pegar: la misma ruta que el CSV --}}
+                    <form method="POST" action="{{ route('teacher.subjects.students.bulk-enroll', $subject) }}" enctype="multipart/form-data" hidden data-paste-form>
+                        @csrf
+                        <input type="hidden" name="form_target" value="students">
+                        <input type="file" name="file" tabindex="-1" aria-hidden="true">
+                    </form>
+
+                    <form class="subject-add__file" method="POST" action="{{ route('teacher.subjects.students.bulk-enroll', $subject) }}" enctype="multipart/form-data" data-file-form>
+                        @csrf
+                        <input type="hidden" name="form_target" value="students">
+                        <div class="field">
+                            <label class="field__label" for="students-file">O sube un archivo CSV</label>
+                            <input class="input subject-add__file-input" type="file" id="students-file" name="file" accept=".csv,.txt,text/csv" aria-describedby="students-file-hint" required>
+                            <p class="field__hint" id="students-file-hint">Se leen todos los emails que haya, en cualquier columna.</p>
+                        </div>
+                        <button class="btn btn--soft" type="submit">
+                            <x-ui.icon name="file-text" />
+                            Importar
+                        </button>
+                    </form>
                 </div>
-                <div class="empty-state-title">Aún no hay alumnos inscritos</div>
-                <div class="empty-state-text">
-                    Introduce el email del alumno para inscribirlo en la asignatura.
-                </div>
-            </div>
-        @else
-            <div class="table-wrapper" style="border: none; border-radius: 0;">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Alumno</th>
-                            <th>Email</th>
-                            <th class="actions">Acciones</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($subject->students as $student)
-                            <tr>
-                                <td>{{ $student->full_name }}</td>
-                                <td class="text-muted text-sm">{{ $student->email }}</td>
-                                <td class="actions">
-                                    <div class="row-actions">
-                                        <form action="{{ route('teacher.subjects.students.unenroll', [$subject, $student]) }}"
-                                            method="POST" style="display: inline;"
-                                            onsubmit="return confirm('¿Eliminar a {{ $student->full_name }} de la asignatura?')">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="btn-action btn-action-danger" title="Eliminar alumno">
-                                                <i data-lucide="user-minus"></i>
-                                            </button>
-                                        </form>
-                                    </div>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-        @endif
-    </div>
 
-    {{-- ================================================================
-    COLABORADORES (solo visible para el propietario)
-    ================================================================ --}}
-
-    @if($subject->created_by_user_id === Auth::id())
-        <div class="card mt-lg">
-            <div class="card-header">
-                <div class="card-header-title">
-                    <i data-lucide="user-check"></i>
-                    Profesores colaboradores
-                </div>
-            </div>
-
-            {{-- Formulario para invitar colaborador --}}
-            <div class="card-body-form">
-                <form action="{{ route('teacher.subjects.collaborators.invite', $subject) }}" method="POST"
-                    class="form-inline">
-                    @csrf
-                    <input type="email" name="email" class="form-control" placeholder="Email del profesor" required>
-                    <button type="submit" class="btn btn-primary btn-sm">
-                        <i data-lucide="user-plus"></i>
-                        Invitar colaborador
-                    </button>
-                </form>
-            </div>
-
-            @if($subject->collaborators->isEmpty())
-                <div class="empty-state">
-                    <div class="empty-state-icon">
-                        <i data-lucide="user-check"></i>
-                    </div>
-                    <div class="empty-state-title">Aún no hay colaboradores</div>
-                    <div class="empty-state-text">
-                        Invita a otros profesores para que colaboren en esta asignatura.
-                    </div>
-                </div>
-            @else
-                <div class="table-wrapper" style="border: none; border-radius: 0;">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Profesor</th>
-                                <th>Email</th>
-                                <th class="actions">Acciones</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach($subject->collaborators as $collaborator)
-                                <tr>
-                                    <td>{{ $collaborator->full_name }}</td>
-                                    <td class="text-muted text-sm">{{ $collaborator->email }}</td>
-                                    <td class="actions">
-                                        <div class="row-actions">
-                                            <form
-                                                action="{{ route('teacher.subjects.collaborators.remove', [$subject, $collaborator]) }}"
-                                                method="POST" style="display: inline;"
-                                                onsubmit="return confirm('¿Eliminar a {{ $collaborator->full_name }} como colaborador?')">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="btn-action btn-action-danger"
-                                                    title="Eliminar colaborador">
-                                                    <i data-lucide="user-minus"></i>
-                                                </button>
-                                            </form>
+                @if ($hasBulk)
+                    <x-ui.alert :intent="count(session('bulk_failed', [])) ? 'warning' : 'success'" title="Importación terminada" data-bulk-result tabindex="-1">
+                        <p>{{ $bulkSummary }}.</p>
+                        <details class="subject-bulk">
+                            <summary>Ver los emails</summary>
+                            <dl class="subject-bulk__list">
+                                @foreach ($bulkGroups as $group)
+                                    @if (count($group['emails']))
+                                        <div>
+                                            <dt>{{ $group['label'] }} ({{ count($group['emails']) }})</dt>
+                                            <dd>{{ implode(', ', $group['emails']) }}</dd>
                                         </div>
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            @endif
-        </div>
-    @endif
+                                    @endif
+                                @endforeach
+                            </dl>
+                        </details>
+                    </x-ui.alert>
+                @endif
 
+                <div class="subject-list">
+                    <div class="subject-list__head">
+                        <h3 class="subject-list__title">Inscritos</h3>
+                        <p class="subject-list__count" data-filter-count>{{ $count($students->count(), 'alumno', 'alumnos') }}</p>
+                    </div>
+
+                    @if ($students->count() > 8)
+                        <div class="field subject-list__filter">
+                            <label class="field__label" for="students-filter">Buscar</label>
+                            <input class="input" type="search" id="students-filter" placeholder="Nombre o email" autocomplete="off" data-filter>
+                        </div>
+                    @endif
+
+                    @if ($students->isEmpty())
+                        <p class="subject-list__empty">Todavía no hay alumnos inscritos.</p>
+                    @else
+                        <ul class="person-list" data-filter-list>
+                            @foreach ($students as $student)
+                                <x-subject.person :user="$student" :remove="route('teacher.subjects.students.unenroll', [$subject, $student])" what="alumno" />
+                            @endforeach
+                        </ul>
+                        <p class="subject-list__empty" data-filter-empty hidden>Nadie coincide con la búsqueda.</p>
+                    @endif
+                </div>
+
+                @if ($pendingStudents->isNotEmpty())
+                    <div class="subject-list">
+                        <div class="subject-list__head">
+                            <h3 class="subject-list__title">Invitados sin cuenta</h3>
+                            <p class="subject-list__count">{{ $pendingStudents->count() }}</p>
+                        </div>
+                        <p class="subject-list__help">Aún no se han registrado. El enlace de la invitación caduca a las 24 horas: si caducó, reenvíala.</p>
+                        {{-- Las cinco más recientes; el resto, plegado --}}
+                        <ul class="person-list">
+                            @foreach ($pendingStudents->take(5) as $invitation)
+                                <x-subject.invitation :invitation="$invitation" :resend="route('teacher.subjects.students.enroll', $subject)" target="students" />
+                            @endforeach
+                        </ul>
+                        @if ($pendingStudents->count() > 5)
+                            <details class="subject-more">
+                                <summary>Ver {{ $pendingStudents->count() - 5 }} más</summary>
+                                <ul class="person-list">
+                                    @foreach ($pendingStudents->slice(5) as $invitation)
+                                        <x-subject.invitation :invitation="$invitation" :resend="route('teacher.subjects.students.enroll', $subject)" target="students" />
+                                    @endforeach
+                                </ul>
+                            </details>
+                        @endif
+                    </div>
+                @endif
+            </section>
+
+            {{-- ======================= PROFESORES COLABORADORES ======================= --}}
+            <section class="subject-panel" id="colaboradores" aria-labelledby="colaboradores-title" data-panel="colaboradores">
+                <h2 class="subject-panel__title tabs-panel__title" id="colaboradores-title">Profesores colaboradores</h2>
+
+                @if ($isOwner)
+                    <div class="card card--relief subject-add">
+                        <h3 class="subject-add__title">Invitar a un profesor</h3>
+                        <p class="subject-add__help">
+                            Podrá crear pacientes en esta asignatura y añadir alumnos, pero no editarla ni eliminarla. Si no tiene cuenta, recibirá una invitación para registrarse (caduca en 24 horas).
+                        </p>
+                        <form class="subject-add__form subject-add__form--inline" method="POST" action="{{ route('teacher.subjects.collaborators.invite', $subject) }}" novalidate data-invite>
+                            @csrf
+                            <input type="hidden" name="form_target" value="collaborators">
+                            <div class="field">
+                                <label class="field__label" for="collaborator-email">Email del profesor</label>
+                                <input
+                                    class="input"
+                                    type="email"
+                                    id="collaborator-email"
+                                    name="email"
+                                    autocomplete="off"
+                                    value="{{ $target === 'collaborators' ? old('email') : '' }}"
+                                    @if ($collaboratorError) aria-invalid="true" aria-describedby="collaborator-error" @endif
+                                    required
+                                >
+                                @if ($collaboratorError)
+                                    <p class="field__error" id="collaborator-error" tabindex="-1" data-form-error>
+                                        <x-ui.icon name="circle-alert" />
+                                        Escribe un email válido.
+                                    </p>
+                                @endif
+                            </div>
+                            <button class="btn btn--primary" type="submit">
+                                <x-ui.icon name="send" />
+                                Invitar
+                            </button>
+                        </form>
+                    </div>
+                @else
+                    <p class="subject-list__help">Solo el dueño de la asignatura ({{ $subject->creator?->full_name }}) puede invitar o quitar profesores.</p>
+                @endif
+
+                <div class="subject-list">
+                    <div class="subject-list__head">
+                        <h3 class="subject-list__title">Colaboran</h3>
+                        <p class="subject-list__count">{{ $count($collaborators->count(), 'profesor', 'profesores') }}</p>
+                    </div>
+                    @if ($collaborators->isEmpty())
+                        <p class="subject-list__empty">Todavía no colabora ningún profesor.</p>
+                    @else
+                        <ul class="person-list">
+                            @foreach ($collaborators as $collaborator)
+                                <x-subject.person :user="$collaborator" :remove="$isOwner ? route('teacher.subjects.collaborators.remove', [$subject, $collaborator]) : null" what="profesor" />
+                            @endforeach
+                        </ul>
+                    @endif
+                </div>
+
+                @if ($isOwner && $pendingTeachers->isNotEmpty())
+                    <div class="subject-list">
+                        <div class="subject-list__head">
+                            <h3 class="subject-list__title">Invitados sin cuenta</h3>
+                            <p class="subject-list__count">{{ $pendingTeachers->count() }}</p>
+                        </div>
+                        <ul class="person-list">
+                            @foreach ($pendingTeachers as $invitation)
+                                <x-subject.invitation :invitation="$invitation" :resend="route('teacher.subjects.collaborators.invite', $subject)" target="collaborators" />
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+            </section>
+        </div>
+    </div>
+
+    {{-- Confirmar "Quitar": el JS pone el texto --}}
+    <x-ui.dialog id="person-remove" title="¿Quitar?" text=" " data-remove-dialog>
+        <x-slot:actions>
+            <button class="btn btn--ghost" type="button" data-dialog-cancel autofocus>Cancelar</button>
+            <button class="btn btn--danger" type="button" data-dialog-confirm>Quitar</button>
+        </x-slot:actions>
+    </x-ui.dialog>
+
+    <x-slot:scripts>
+        <script src="{{ versioned_asset('js/vendor/gsap.min.js') }}" defer></script>
+        <script src="{{ versioned_asset('js/pages/teacher-subject.js') }}" type="module"></script>
+    </x-slot:scripts>
 </x-layouts.app>

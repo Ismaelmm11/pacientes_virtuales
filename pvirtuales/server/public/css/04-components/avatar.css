@@ -1,0 +1,66 @@
+/*
+|--------------------------------------------------------------------------
+| Avatar — .avatar
+|--------------------------------------------------------------------------
+|
+| Foto o iniciales. Cuadrado redondeado, como en el diseño de referencia.
+| Sin foto, muestra las iniciales sobre un relleno de color.
+|
+|   <span class="avatar avatar--blue" aria-hidden="true">LP</span>
+|   <span class="avatar"><img src="…" alt="Lucía Pérez"></span>
+|
+|   Tamaños: .avatar--sm / .avatar--lg
+|   Rellenos: los mismos seis que .card
+|   Forma:    .avatar--round  (círculo: los pacientes del panel del alumno)
+|   Relieve:  .avatar--relief (canto y sombra dura del sistema de relieve)
+|
+*/
+
+@layer components {
+
+  .avatar {
+    --avatar-size: 2.75rem;
+    --avatar-bg:   var(--fill-blue);
+
+    display: inline-grid;
+    place-items: center;
+    width: var(--avatar-size);
+    height: var(--avatar-size);
+    flex-shrink: 0;
+    overflow: hidden;
+
+    font-family: var(--font-text);
+    font-size: calc(var(--avatar-size) * 0.36);
+    font-weight: var(--weight-text-bold);
+    line-height: 1;
+    letter-spacing: 0;
+    color: var(--fill-ink);
+    background-color: var(--avatar-bg);
+    border-radius: var(--radius-md);
+  }
+
+  .avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .avatar--sm { --avatar-size: 2rem; border-radius: var(--radius-sm); }
+  .avatar--lg { --avatar-size: 4rem; border-radius: var(--radius-lg); }
+
+  /* Doble clase: gana al radio de los tamaños */
+  .avatar.avatar--round { border-radius: var(--radius-full); }
+
+  .avatar--relief {
+    border: var(--relief-width) solid var(--relief-edge);
+    box-shadow: var(--relief-md);
+  }
+
+  .avatar--rose     { --avatar-bg: var(--fill-rose); }
+  .avatar--lavender { --avatar-bg: var(--fill-lavender); }
+  .avatar--blue     { --avatar-bg: var(--fill-blue); }
+  .avatar--mint     { --avatar-bg: var(--fill-mint); }
+  .avatar--aqua     { --avatar-bg: var(--fill-aqua); }
+  .avatar--cyan     { --avatar-bg: var(--fill-cyan); }
+
+}

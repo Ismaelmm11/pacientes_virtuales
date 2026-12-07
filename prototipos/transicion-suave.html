@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo · Transición suave</title>
+<style>
+  @font-face { font-family: "Londrina Solid"; font-weight: 900; font-display: swap;
+    src: url("file:///C:/Users/ismael.mm/Desktop/Pacientes%20Virtuales/pvirtuales/server/public/fonts/LondrinaSolid-Black.woff2") format("woff2"); }
+  @font-face { font-family: "Fleur De Leah"; font-display: swap;
+    src: url("file:///C:/Users/ismael.mm/Desktop/Pacientes%20Virtuales/pvirtuales/server/public/fonts/FleurDeLeah-Regular.woff2") format("woff2"); }
+  @font-face { font-family: "Roboto Mono"; font-weight: 100 700; font-display: swap;
+    src: url("file:///C:/Users/ismael.mm/Desktop/Pacientes%20Virtuales/pvirtuales/server/public/fonts/RobotoMono-VariableFont_wght.woff2") format("woff2"); }
+
+  /* Colores de la paleta de Ismael (tema claro) */
+  :root {
+    --page: #f7fafd;
+    --card: #ffffff;
+    --ink: #191526;
+    --ink-muted: #3d3552;
+    --action: #2b1eb5;
+    --fill-lavender: #94a3d5;
+    --fill-mint: #b8edce;
+    --edge: #191526;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Roboto Mono", ui-monospace, monospace;
+    font-size: 0.9375rem;
+    line-height: 1.65;
+    color: var(--ink);
+    background: var(--page);
+  }
+
+  /* --- Cabecera ---------------------------------------------------------- */
+  .header {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 1rem 1.5rem 0;
+    border-bottom: 2px solid var(--edge);
+    min-height: 4.5rem;
+  }
+  body[data-current="login"] .header { display: none; }
+  .logo { text-decoration: none; color: var(--ink); line-height: 1; text-align: center; }
+  .logo__main {
+    display: block;
+    font-family: "Londrina Solid", sans-serif;
+    font-weight: 900;
+    font-size: 2.25rem;
+    letter-spacing: 0.02em;
+  }
+  .logo__accent {
+    display: block;
+    font-family: "Fleur De Leah", cursive;
+    font-size: 2.25rem;
+    color: var(--action);
+    margin: -0.6rem 0 -1.1rem;
+  }
+  .header__tools {
+    position: absolute;
+    right: 1.5rem;
+    top: 50%;
+    translate: 0 -50%;
+    display: flex;
+    gap: 0.75rem;
+  }
+
+  /* --- Relieve ----------------------------------------------------------- */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 1.25rem;
+    font: inherit;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--ink);
+    background: var(--card);
+    border: 2px solid var(--edge);
+    border-radius: 0.75rem;
+    box-shadow: 3px 3px 0 var(--edge);
+    cursor: pointer;
+    text-decoration: none;
+    transition: transform 120ms, box-shadow 120ms;
+  }
+  .btn:hover { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--edge); }
+  .btn:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--edge); }
+  .btn--primary { background: var(--action); color: #fff; }
+  .btn--pill { border-radius: 9999px; }
+  .btn--block { width: 100%; justify-content: center; }
+
+  main { max-width: 46rem; margin: 0 auto; padding: 3rem 1rem 8rem; }
+  h1 {
+    margin: 0;
+    text-align: center;
+    font-family: "Londrina Solid", sans-serif;
+    font-weight: 900;
+    font-size: clamp(2.75rem, 2rem + 3.75vw, 4.5rem);
+    line-height: 1.05;
+  }
+  .help { text-align: center; color: var(--ink-muted); margin: 0.5rem 0 2.5rem; }
+
+  .box {
+    background: var(--card);
+    border: 2px solid var(--edge);
+    border-radius: 1rem;
+    box-shadow: 5px 5px 0 var(--edge);
+  }
+  .subject { margin-bottom: 1.5rem; }
+  .subject > summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    list-style: none;
+    cursor: pointer;
+    border-radius: 0.85rem;
+    background: var(--fill);
+  }
+  .subject > summary::-webkit-details-marker { display: none; }
+  .subject[open] > summary {
+    border-bottom: 2px solid var(--edge);
+    border-radius: 0.85rem 0.85rem 0 0;
+    box-shadow: 0 4px 0 var(--edge);
+  }
+  .subject__name { font-family: "Londrina Solid", sans-serif; font-weight: 900; font-size: 1.5rem; }
+  .subject__meta { font-size: 0.8125rem; }
+  .subject__body { padding: 1.25rem; }
+  .patient {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid #e0e7f0;
+  }
+  .patient:last-child { border-bottom: 0; }
+  .avatar {
+    display: inline-grid;
+    place-items: center;
+    width: 2.5rem; height: 2.5rem;
+    border-radius: 50%;
+    border: 2px solid var(--edge);
+    background: var(--fill);
+    font-weight: 700;
+    font-size: 0.8125rem;
+  }
+  .patient__who { display: flex; align-items: center; gap: 0.75rem; }
+  .badge {
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 0.15rem 0.6rem;
+    border-radius: 9999px;
+    background: #eef0ff;
+    color: var(--action);
+  }
+
+  .bubble { max-width: 32rem; padding: 1rem 1.25rem; margin: 0 0 1rem; }
+  .bubble--me { margin-left: auto; background: var(--fill-mint); }
+  .actions { display: flex; justify-content: center; gap: 1rem; margin-top: 2rem; flex-wrap: wrap; }
+
+  .login { max-width: 26rem; margin: 4rem auto 0; padding: 2rem; }
+  .login h1 { font-size: clamp(2.5rem, 2rem + 2vw, 3.5rem); margin-bottom: 1.5rem; }
+  .login label { display: block; font-weight: 700; margin: 0 0 0.25rem; }
+  .login input[type="text"], .login input[type="password"] {
+    width: 100%;
+    margin-bottom: 1rem;
+    padding: 0.6rem 0.8rem;
+    font: inherit;
+    border: 2px solid var(--edge);
+    border-radius: 0.6rem;
+  }
+  .question { padding: 1.5rem; }
+  .question p { margin-top: 0; font-weight: 700; }
+  .question label { display: block; margin: 0.4rem 0; cursor: pointer; }
+
+  [hidden] { display: none !important; }
+
+  /* --- Transición -------------------------------------------------------- */
+  /* --pt-top: con la cabecera fija, la transición solo cubre el contenido */
+  .pt {
+    position: fixed;
+    inset: var(--pt-top, 0px) 0 0;
+    z-index: 1000;
+    overflow: clip;
+    pointer-events: none;
+  }
+  .pt.is-back { rotate: 180deg; }
+
+  /* Lámina: la página nueva entra como una tarjeta con relieve */
+  .pt__dim { position: absolute; inset: 0; background: var(--ink); opacity: 0; }
+  .pt__card {
+    position: absolute;
+    inset: 0;
+    background: var(--page);
+    border: 2px solid var(--edge);
+    border-bottom: 0;
+    border-radius: 1.5rem 1.5rem 0 0;
+    will-change: transform;
+  }
+  /* Mosaico: casillas que se encienden en diagonal */
+  .pt__tile { position: absolute; will-change: transform; }
+
+  /* Telón con el logo */
+  .pt-logo { display: grid; justify-items: center; line-height: 1; }
+  .pt-logo__main { font-family: "Londrina Solid", sans-serif; font-weight: 900; font-size: clamp(2.5rem, 1.5rem + 4vw, 4.5rem); letter-spacing: 0.02em; }
+  .pt-logo__accent { font-family: "Fleur De Leah", cursive; font-weight: 400; font-size: clamp(2.5rem, 1.5rem + 4vw, 4.5rem); letter-spacing: 0; margin-top: -0.35em; }
+  .pt__group { position: absolute; inset: 0; }
+  .pt__wave {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    will-change: transform;
+  }
+  .pt__circle {
+    position: absolute;
+    border-radius: 50%;
+    will-change: transform;
+  }
+  .pt__sheet {
+    position: absolute;
+    left: 0;
+    right: 0;
+    will-change: transform;
+  }
+  .pt__wsheet {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    overflow: visible;
+    will-change: transform;
+  }
+  .pt__col {
+    position: absolute;
+    will-change: transform;
+  }
+  /* Curva viva: lámina con dos casquetes que se abomban y se aplanan */
+  .pt__curve {
+    position: absolute;
+    inset: 0;
+    will-change: transform;
+  }
+  .pt__curve-body { position: absolute; inset: 0; background: var(--bg); }
+  .pt__cap {
+    position: absolute;
+    left: -10%;
+    width: 120%;
+    height: calc(var(--c) * 2);
+    border-radius: 50%;
+    background: var(--bg);
+    will-change: transform;
+  }
+  .pt__cap--top { top: calc(var(--c) * -1); }
+  .pt__cap--bottom { bottom: calc(var(--c) * -1); }
+  .pt-title {
+    position: fixed;
+    inset: var(--pt-top, 0px) 0 0;
+    z-index: 1001;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    padding: 1rem;
+    text-align: center;
+    font-family: "Londrina Solid", sans-serif;
+    font-weight: 900;
+    font-size: clamp(2rem, 1.5rem + 3vw, 3.5rem);
+    letter-spacing: 0.04em;
+    line-height: 1;
+    color: #fff;
+    pointer-events: none;
+  }
+  .pt-status {
+    position: fixed;
+    inset: auto 0 2.5rem;
+    z-index: 1002;
+    text-align: center;
+    color: #fff;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    opacity: 0;
+    transition: opacity 200ms;
+    pointer-events: none;
+  }
+  .pt-status.is-visible { opacity: 1; }
+
+  /* --- Panel de control del prototipo (no forma parte del diseño) -------- */
+  .lab {
+    position: fixed;
+    left: 1rem;
+    bottom: 1rem;
+    z-index: 10;
+    width: min(22rem, calc(100vw - 2rem));
+    max-height: calc(100vh - 2rem);
+    overflow: auto;
+    padding: 1rem;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    background: var(--card);
+    border: 2px dashed var(--ink-muted);
+    border-radius: 0.75rem;
+  }
+  .lab h2 { margin: 0 0 0.5rem; font-size: 0.8125rem; letter-spacing: 0.08em; text-transform: uppercase; }
+  .lab fieldset { border: 0; margin: 0 0 0.7rem; padding: 0; }
+  .lab legend { font-weight: 700; padding: 0; margin-bottom: 0.2rem; }
+  .lab label { display: inline-flex; align-items: center; gap: 0.3rem; margin-right: 0.7rem; cursor: pointer; }
+  .lab .stack label { display: flex; margin: 0.1rem 0; }
+  .lab__toggle { position: absolute; top: 0.6rem; right: 0.6rem; font: inherit; background: none; border: 0; cursor: pointer; text-decoration: underline; }
+  .lab.is-collapsed { width: auto; }
+  .lab.is-collapsed > :not(.lab__toggle, h2) { display: none; }
+  .lab.is-collapsed h2 { margin: 0 4rem 0 0; }
+</style>
+</head>
+<body data-current="panel">
+
+<header class="header">
+  <a class="logo" href="#" data-go="panel" data-dir="back" aria-label="Pacientes Virtuales, ir al panel">
+    <span class="logo__main">PACIENTES</span>
+    <span class="logo__accent">Virtuales</span>
+  </a>
+  <div class="header__tools">
+    <button class="btn btn--pill" type="button" aria-label="Cambiar tema">◐</button>
+    <button class="btn btn--pill" type="button" data-go="login" data-dir="back">Ana García · Salir</button>
+  </div>
+</header>
+
+<main id="contenido">
+
+  <section data-page="login" hidden>
+    <form class="login box" data-go-form="panel">
+      <h1>ACCESO</h1>
+      <label for="email">Email</label>
+      <input id="email" type="text" value="ana@universidad.es" autocomplete="off">
+      <label for="pass">Contraseña</label>
+      <input id="pass" type="password" value="secreto">
+      <button class="btn btn--primary btn--block" type="submit">Entrar</button>
+    </form>
+  </section>
+
+  <section data-page="panel">
+    <h1>MIS PACIENTES</h1>
+    <p class="help">Abre una asignatura para ver tus pacientes</p>
+
+    <details class="subject box" style="--fill: var(--fill-lavender)" open>
+      <summary>
+        <span class="subject__name">Medicina Interna</span>
+        <span class="subject__meta">3 pacientes · 1 pendiente ⌄</span>
+      </summary>
+      <div class="subject__body">
+        <div class="patient">
+          <span class="patient__who"><span class="avatar">JR</span> Juan Ruiz, 54</span>
+          <span class="badge">Disponible</span>
+          <button class="btn btn--primary" type="button" data-go="sim">Simular</button>
+        </div>
+        <div class="patient">
+          <span class="patient__who"><span class="avatar">MT</span> Marta Toledo, 31</span>
+          <span class="badge">Cuestionario pendiente</span>
+          <button class="btn btn--primary" type="button" data-go="test">Ir al cuestionario</button>
+        </div>
+      </div>
+    </details>
+
+    <details class="subject box" style="--fill: var(--fill-mint)">
+      <summary>
+        <span class="subject__name">Pediatría</span>
+        <span class="subject__meta">2 pacientes ⌄</span>
+      </summary>
+      <div class="subject__body"><p>…</p></div>
+    </details>
+  </section>
+
+  <section data-page="sim" hidden>
+    <h1>CONSULTA</h1>
+    <p class="help">Juan Ruiz, 54 años</p>
+    <p class="bubble box">Buenos días, doctor. Llevo unos días con un dolor en el pecho que no se me va…</p>
+    <p class="bubble bubble--me box">¿Desde cuándo exactamente? ¿Aparece con el esfuerzo?</p>
+    <div class="actions">
+      <button class="btn" type="button" data-go="panel" data-dir="back">← Volver al panel</button>
+      <button class="btn btn--primary" type="button" data-go="test">Finalizar consulta</button>
+    </div>
+  </section>
+
+  <section data-page="test" hidden>
+    <h1>CUESTIONARIO</h1>
+    <p class="help">Juan Ruiz · 1 de 5</p>
+    <div class="question box">
+      <p>¿Cuál es el diagnóstico más probable?</p>
+      <label><input type="radio" name="q1"> Angina de pecho estable</label>
+      <label><input type="radio" name="q1"> Pericarditis aguda</label>
+      <label><input type="radio" name="q1"> Reflujo gastroesofágico</label>
+    </div>
+    <div class="actions">
+      <button class="btn" type="button" data-go="panel" data-dir="back">← Volver al panel</button>
+      <button class="btn btn--primary" type="button" data-go="panel">Enviar respuestas</button>
+    </div>
+  </section>
+
+</main>
+
+<!-- Capa de la transición: decorativa, invisible para el lector de pantalla -->
+<div class="pt" aria-hidden="true" hidden>
+  <div class="pt__group" data-style="onda">
+    <svg class="pt__wave" viewBox="0 0 100 100" preserveAspectRatio="none"><path/></svg>
+    <svg class="pt__wave" viewBox="0 0 100 100" preserveAspectRatio="none"><path/></svg>
+  </div>
+  <div class="pt__group" data-style="circulo">
+    <div class="pt__circle"></div>
+    <div class="pt__circle"></div>
+  </div>
+  <div class="pt__group" data-style="cortina">
+    <div class="pt__sheet"></div>
+    <div class="pt__sheet"></div>
+  </div>
+  <div class="pt__group" data-style="cortinaOnda">
+    <svg class="pt__wsheet" viewBox="0 0 100 100" preserveAspectRatio="none"><path/></svg>
+    <svg class="pt__wsheet" viewBox="0 0 100 100" preserveAspectRatio="none"><path/></svg>
+  </div>
+  <div class="pt__group" data-style="franjas"></div>
+  <div class="pt__group" data-style="lamina">
+    <div class="pt__dim"></div>
+    <div class="pt__card"></div>
+  </div>
+  <div class="pt__group" data-style="mosaico"></div>
+  <div class="pt__group" data-style="curva">
+    <div class="pt__curve"><div class="pt__cap pt__cap--top"></div><div class="pt__curve-body"></div><div class="pt__cap pt__cap--bottom"></div></div>
+    <div class="pt__curve"><div class="pt__cap pt__cap--top"></div><div class="pt__curve-body"></div><div class="pt__cap pt__cap--bottom"></div></div>
+  </div>
+</div>
+<p class="pt-title" aria-hidden="true" hidden></p>
+<p class="pt-status" role="status"></p>
+
+<!-- Controles del prototipo -->
+<aside class="lab" aria-label="Controles del prototipo">
+  <h2>Prototipo suave</h2>
+  <button class="lab__toggle" type="button">ocultar</button>
+
+  <fieldset class="stack">
+    <legend>Estilo</legend>
+    <label><input type="radio" name="style" value="onda"> Onda desde la esquina</label>
+    <label><input type="radio" name="style" value="circulo"> Círculo desde el botón pulsado</label>
+    <label><input type="radio" name="style" value="cortina"> Cortina desde abajo</label>
+    <label><input type="radio" name="style" value="cortinaOnda"> Cortina ondulada</label>
+    <label><input type="radio" name="style" value="franjas"> Franjas</label>
+    <label><input type="radio" name="style" value="curva"> Curva viva</label>
+    <label><input type="radio" name="style" value="lamina"> Lámina con relieve</label>
+    <label><input type="radio" name="style" value="mosaico"> Mosaico</label>
+    <label><input type="radio" name="style" value="telon"> Telón con el logo</label>
+    <label><input type="radio" name="style" value="laminaBaja" checked> Nueva · Lámina que sube y baja</label>
+  </fieldset>
+
+  <fieldset class="stack">
+    <legend>Cabecera</legend>
+    <label><input type="checkbox" name="belowHeader"> Nueva · Fija: solo se cubre el contenido</label>
+  </fieldset>
+
+  <fieldset class="stack">
+    <legend>Mejoras</legend>
+    <label><input type="checkbox" name="titleCard" checked> Nombre del destino (discreto)</label>
+    <label><input type="checkbox" name="destColor" checked> Color según destino</label>
+    <label><input type="checkbox" name="direction" checked> Dirección al volver</label>
+    <label><input type="checkbox" name="linkH1" checked> Enlazar con el título</label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Velocidad</legend>
+    <label><input type="radio" name="speed" value="360"> Rápida</label>
+    <label><input type="radio" name="speed" value="480" checked> Normal</label>
+    <label><input type="radio" name="speed" value="640"> Lenta</label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Lo que tarda el servidor</legend>
+    <label><input type="radio" name="latency" value="100" checked> 0,1 s</label>
+    <label><input type="radio" name="latency" value="700"> 0,7 s</label>
+    <label><input type="radio" name="latency" value="2200"> 2,2 s</label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Accesibilidad</legend>
+    <label><input type="checkbox" name="reduced"> Simular "reducir movimiento"</label>
+  </fieldset>
+</aside>
+
+<script src="file:///C:/Users/ismael.mm/Desktop/Pacientes%20Virtuales/pvirtuales/server/public/js/vendor/gsap.min.js"></script>
+<script src="file:///C:/Users/ismael.mm/Desktop/Pacientes%20Virtuales/pvirtuales/server/public/js/vendor/SplitText.min.js"></script>
+<script>
+  gsap.registerPlugin(SplitText);
+
+  /*
+   | Cada pantalla tiene su color principal y uno claro de la misma familia
+   | que entra delante. Todos de la paleta.
+   */
+  const DESTINATIONS = {
+    login: { title: 'Acceso',        main: '#4a3e62', soft: '#bca0ac' },  // violeta gris · malva gris
+    panel: { title: 'Mis pacientes', main: '#2b1eb5', soft: '#8887f4' },  // azul violáceo · lavanda suave
+    sim:   { title: 'Consulta',      main: '#097f9a', soft: '#6ed3db' },  // petróleo · cian suave
+    test:  { title: 'Cuestionario',  main: '#344e8e', soft: '#94a3d5' },  // azul marino · azul lavanda
+  };
+  const DEFAULT_COLORS = { main: '#2b1eb5', soft: '#8887f4' };
+
+  // Curva de los tokens del proyecto (--ease-in-out): arranca y frena suave
+  const EASE = 'cubic-bezier(0.65, 0, 0.35, 1)';
+  const WAVE_AMP = 7;
+  const BAND = 230;
+  const CURVE = 64;  // px de curvatura de la cortina
+
+  const overlay = document.querySelector('.pt');
+  const groups  = Object.fromEntries([...overlay.querySelectorAll('.pt__group')].map((g) => [g.dataset.style, g]));
+  const titleEl = document.querySelector('.pt-title');
+  const status  = document.querySelector('.pt-status');
+  let busy = false;
+
+  const value = (name) => document.querySelector(`[name="${name}"]:checked`)?.value;
+  const on    = (name) => document.querySelector(`[name="${name}"]`).checked;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const done  = (anims) => Promise.all(anims.map((a) => a.finished));
+  // Alto que hay que cubrir: el mayor posible, porque en el móvil la barra
+  // de direcciones aparece y desaparece y cambia la altura visible
+  const viewH = () => Math.max(innerHeight, outerHeight);
+
+  /* --- Onda ------------------------------------------------------------
+   | Banda diagonal con los bordes ondulados. Coordenadas (s, t): s avanza
+   | por la diagonal (la pantalla va de 0 a 200) y t es perpendicular.
+   */
+  const point = (s, t) => `${((s + t) / 2).toFixed(2)} ${((s - t) / 2).toFixed(2)}`;
+  const along = (s) => `translate(${s / 2}%, ${s / 2}%)`;
+
+  function wavePath() {
+    const phase = Math.random() * Math.PI * 2;
+    const edge = (base, ph) => {
+      const pts = [];
+      for (let i = 0; i <= 60; i++) {
+        const t = -118 + (236 * i) / 60;
+        pts.push(point(base + WAVE_AMP * Math.sin(t * 0.045 + ph), t));
+      }
+      return pts;
+    };
+    return `M${edge(0, phase).join(' L')} L${edge(BAND, phase + 1.3).reverse().join(' L')} Z`;
+  }
+
+  const onda = {
+    layers: [...groups.onda.children],
+    start: 200 + WAVE_AMP + 4,
+    covered: -(WAVE_AMP + 4),
+    end: -(BAND + WAVE_AMP + 4),
+    prepare(colors) {
+      [colors.soft, colors.main].forEach((color, i) => {
+        const path = this.layers[i].querySelector('path');
+        path.setAttribute('d', wavePath());
+        path.setAttribute('fill', color);
+        this.layers[i].style.transform = along(this.start);
+      });
+    },
+    cover(d) {
+      return done(this.layers.map((el, i) => el.animate(
+        [{ transform: along(this.start) }, { transform: along(this.covered) }],
+        { duration: d, delay: i * d * 0.14, easing: EASE, fill: 'forwards' }
+      )));
+    },
+    reveal(d) {
+      // Se va primero la de delante (la principal) y deja ver un instante la clara
+      return done(this.layers.map((el, i) => el.animate(
+        [{ transform: along(this.covered) }, { transform: along(this.end) }],
+        { duration: d, delay: (1 - i) * d * 0.14, easing: EASE, fill: 'forwards' }
+      )));
+    },
+  };
+
+  /* --- Círculo ---------------------------------------------------------
+   | Crece desde el punto pulsado hasta cubrir la esquina más lejana.
+   | Solo escala (transform): no recalcula nada de la página.
+   */
+  const circulo = {
+    layers: [...groups.circulo.children],
+    prepare(colors, origin) {
+      const { x, y } = origin;
+      const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, viewH() - y)) + 2;
+      [colors.soft, colors.main].forEach((color, i) => {
+        const el = this.layers[i];
+        Object.assign(el.style, {
+          width: `${r * 2}px`, height: `${r * 2}px`,
+          left: `${x - r}px`, top: `${y - r}px`,
+          background: color, transform: 'scale(0)',
+        });
+      });
+    },
+    cover(d) {
+      return done(this.layers.map((el, i) => el.animate(
+        [{ transform: 'scale(0)' }, { transform: 'scale(1)' }],
+        { duration: d * 1.1, delay: i * d * 0.12, easing: EASE, fill: 'forwards' }
+      )));
+    },
+    // Al llegar no vuelve a moverse: se desvanece, que es lo más tranquilo
+    reveal(d) {
+      return done([groups.circulo.animate(
+        [{ opacity: 1 }, { opacity: 0 }],
+        { duration: d * 0.8, easing: 'ease-out', fill: 'forwards' }
+      )]);
+    },
+  };
+
+  /* --- Cortina ---------------------------------------------------------
+   | Dos láminas con los bordes curvos que suben desde abajo y siguen
+   | hacia arriba al llegar.
+   */
+  const cortina = {
+    layers: [...groups.cortina.children],
+    prepare(colors) {
+      const h = viewH() + CURVE * 2;
+      this.travel = h;
+      [colors.soft, colors.main].forEach((color, i) => {
+        Object.assign(this.layers[i].style, {
+          top: `${-CURVE}px`, height: `${h}px`,
+          borderRadius: `50% / ${CURVE}px`,
+          background: color, transform: `translateY(${h}px)`,
+        });
+      });
+    },
+    cover(d) {
+      return done(this.layers.map((el, i) => el.animate(
+        [{ transform: `translateY(${this.travel}px)` }, { transform: 'translateY(0)' }],
+        { duration: d, delay: i * d * 0.14, easing: EASE, fill: 'forwards' }
+      )));
+    },
+    reveal(d) {
+      return done(this.layers.map((el, i) => el.animate(
+        [{ transform: 'translateY(0)' }, { transform: `translateY(${-this.travel}px)` }],
+        { duration: d, delay: (1 - i) * d * 0.14, easing: EASE, fill: 'forwards' }
+      )));
+    },
+  };
+
+  /* --- Cortina ondulada -------------------------------------------------
+   | La cortina, pero con los bordes de arriba y de abajo en onda suave.
+   */
+  function sheetWavePath(h) {
+    const c = (CURVE * 2 / h) * 100;  // alto de la onda en unidades del SVG
+    const phase = Math.random() * Math.PI * 2;
+    const edge = (base, ph) => {
+      const pts = [];
+      for (let i = 0; i <= 50; i++) {
+        const x = i * 2;
+        pts.push(`${x} ${(base + (c / 2) * Math.sin((x / 100) * Math.PI * 3 + ph)).toFixed(2)}`);
+      }
+      return pts;
+    };
+    return `M${edge(c / 2, phase).join(' L')} L${edge(100 - c / 2, phase + 1).reverse().join(' L')} Z`;
+  }
+
+  const cortinaOnda = {
+    layers: [...groups.cortinaOnda.children],
+    prepare(colors) {
+      const h = viewH() + CURVE * 2;
+      this.travel = h;
+      [colors.soft, colors.main].forEach((color, i) => {
+        const el = this.layers[i];
+        Object.assign(el.style, { top: `${-CURVE}px`, height: `${h}px`, transform: `translateY(${h}px)` });
+        const path = el.querySelector('path');
+        path.setAttribute('d', sheetWavePath(h));
+        path.setAttribute('fill', color);
+      });
+    },
+    cover: (d) => cortina.cover.call(cortinaOnda, d),
+    reveal: (d) => cortina.reveal.call(cortinaOnda, d),
+  };
+
+  /* --- Franjas ----------------------------------------------------------
+   | Cinco columnas con las puntas redondeadas que suben escalonadas,
+   | de derecha a izquierda (desde la esquina de la ráfaga original).
+   */
+  const COLUMNS = 5;
+  const franjas = {
+    prepare(colors) {
+      const group = groups.franjas;
+      if (!group.children.length) {
+        for (let i = 0; i < COLUMNS; i++) group.append(Object.assign(document.createElement('div'), { className: 'pt__col' }));
+      }
+      this.layers = [...group.children];
+      const w = innerWidth / COLUMNS;
+      const h = viewH() + CURVE * 2;
+      this.travel = h;
+      this.layers.forEach((el, i) => {
+        Object.assign(el.style, {
+          left: `${i * w - 1}px`, width: `${w + 2}px`,
+          top: `${-CURVE}px`, height: `${h}px`,
+          borderRadius: `50% / ${CURVE}px`,
+          // Alterna los dos tonos para que se lean las columnas
+          background: i % 2 ? colors.soft : colors.main,
+          transform: `translateY(${h}px)`,
+        });
+      });
+    },
+    cover(d) {
+      return done(this.layers.map((el, i) => el.animate(
+        [{ transform: `translateY(${this.travel}px)` }, { transform: 'translateY(0)' }],
+        { duration: d, delay: (COLUMNS - 1 - i) * d * 0.07, easing: EASE, fill: 'forwards' }
+      )));
+    },
+    reveal(d) {
+      return done(this.layers.map((el, i) => el.animate(
+        [{ transform: 'translateY(0)' }, { transform: `translateY(${-this.travel}px)` }],
+        { duration: d, delay: (COLUMNS - 1 - i) * d * 0.07, easing: EASE, fill: 'forwards' }
+      )));
+    },
+  };
+
+  /* --- Curva viva -------------------------------------------------------
+   | La lámina sube con el borde abombado y se aplana al frenar. Al irse,
+   | el borde de abajo se curva. Todo con transform: el casquete se escala.
+   */
+  const curva = {
+    layers: [...groups.curva.children],
+    prepare(colors) {
+      const h = viewH();
+      this.travel = h + CURVE + 2;
+      [colors.soft, colors.main].forEach((color, i) => {
+        const el = this.layers[i];
+        el.style.setProperty('--bg', color);
+        el.style.setProperty('--c', `${CURVE}px`);
+        el.style.transform = `translateY(${this.travel}px)`;
+        el.querySelector('.pt__cap--top').style.transform = 'scaleY(1)';
+        el.querySelector('.pt__cap--bottom').style.transform = 'scaleY(0)';
+      });
+    },
+    cover(d) {
+      const anims = this.layers.flatMap((el, i) => {
+        const delay = i * d * 0.14;
+        return [
+          el.animate(
+            [{ transform: `translateY(${this.travel}px)` }, { transform: 'translateY(0)' }],
+            { duration: d, delay, easing: EASE, fill: 'forwards' }
+          ),
+          el.querySelector('.pt__cap--top').animate(
+            [{ transform: 'scaleY(1)' }, { transform: 'scaleY(1)', offset: 0.45 }, { transform: 'scaleY(0)' }],
+            { duration: d, delay, easing: 'ease-out', fill: 'forwards' }
+          ),
+        ];
+      });
+      return done(anims);
+    },
+    reveal(d) {
+      const anims = this.layers.flatMap((el, i) => {
+        const delay = (1 - i) * d * 0.14;
+        return [
+          el.animate(
+            [{ transform: 'translateY(0)' }, { transform: `translateY(${-this.travel}px)` }],
+            { duration: d, delay, easing: EASE, fill: 'forwards' }
+          ),
+          el.querySelector('.pt__cap--bottom').animate(
+            [{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)', offset: 0.4 }, { transform: 'scaleY(1)' }],
+            { duration: d, delay, easing: 'ease-in', fill: 'forwards' }
+          ),
+        ];
+      });
+      return done(anims);
+    },
+  };
+
+  /* --- Lámina con relieve -----------------------------------------------
+   | La página nueva sube como una tarjeta con el canto del sistema de
+   | relieve, y la anterior se aleja un poco y se oscurece debajo. Al
+   | llegar, la tarjeta pierde el canto y ya es la página.
+   */
+  const EASE_SETTLE = 'cubic-bezier(0.22, 1, 0.36, 1)';  // --ease-out-quint
+  const lamina = {
+    titleInk: '#191526',
+    prepare() {
+      this.card = groups.lamina.querySelector('.pt__card');
+      this.dim  = groups.lamina.querySelector('.pt__dim');
+      this.card.style.transform = 'translateY(100%)';
+    },
+    cover(d) {
+      this.pageAnim = document.querySelector('main').animate(
+        [{ transform: 'scale(1)' }, { transform: 'scale(0.97)' }],
+        { duration: d, easing: EASE_SETTLE, fill: 'forwards' }
+      );
+      return done([
+        this.card.animate(
+          [{ transform: 'translateY(100%)' }, { transform: 'translateY(0)' }],
+          { duration: d * 1.1, easing: EASE_SETTLE, fill: 'forwards' }
+        ),
+        this.dim.animate([{ opacity: 0 }, { opacity: 0.25 }], { duration: d, fill: 'forwards' }),
+      ]);
+    },
+    reveal() {
+      this.pageAnim?.cancel();
+      return done([this.card.animate(
+        [{ borderRadius: '1.5rem 1.5rem 0 0', borderColor: '#191526' }, { borderRadius: '0', borderColor: 'transparent' }],
+        { duration: 180, easing: 'ease-out', fill: 'forwards' }
+      )]);
+    },
+  };
+
+  /* --- Mosaico ----------------------------------------------------------
+   | Casillas que se encienden en diagonal desde la esquina inferior
+   | derecha y se apagan en el mismo orden.
+   */
+  const TILE = 72;
+  const mosaico = {
+    prepare(colors) {
+      const group = groups.mosaico;
+      group.replaceChildren();
+      const w = innerWidth, h = viewH() - ptTop;
+      const cols = Math.ceil(w / TILE), rows = Math.ceil(h / TILE);
+      const far = cols + rows - 2 || 1;
+      this.tiles = [];
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const el = document.createElement('div');
+          el.className = 'pt__tile';
+          Object.assign(el.style, {
+            left: `${c * TILE}px`, top: `${r * TILE}px`,
+            width: `${TILE + 1}px`, height: `${TILE + 1}px`,
+            background: colors.main,
+            transform: 'scale(0)',
+          });
+          group.append(el);
+          this.tiles.push({ el, order: ((cols - 1 - c) + (rows - 1 - r)) / far });
+        }
+      }
+    },
+    run(d, from, to) {
+      return done(this.tiles.map(({ el, order }) => el.animate(
+        [{ transform: `scale(${from})` }, { transform: `scale(${to})` }],
+        { duration: d * 0.45, delay: order * d * 0.7, easing: EASE, fill: 'forwards' }
+      )));
+    },
+    cover(d) { return this.run(d, 0, 1); },
+    reveal(d) { return this.run(d, 1, 0); },
+  };
+
+  /* --- Telón con el logo ------------------------------------------------
+   | La cortina simple, con el logo de la aplicación en lugar del nombre
+   | de la pantalla.
+   */
+  const telon = {
+    group: 'cortina',
+    logo: true,
+    prepare: (colors) => cortina.prepare(colors),
+    cover: (d) => cortina.cover(d),
+    reveal: (d) => cortina.reveal(d),
+  };
+
+  /* --- Lámina que sube y baja (idea de Ismael) ----------------------------
+   | Sube hasta la cabecera y se queda ahí mientras carga. Al llegar la
+   | página nueva, baja acelerando y la descubre de arriba abajo. Baja
+   | acelerando (no frenando) para que no se lea como "deshacer".
+   */
+  const EASE_AWAY = 'cubic-bezier(0.5, 0, 0.75, 0)';  // arranca suave y se va rápida
+  const laminaBaja = {
+    group: 'lamina',
+    titleInk: '#191526',
+    keepHeader: true,
+    noRotate: true,
+    // El título de la página asoma enseguida: es lo primero que se descubre
+    titleDelay: 0.15,
+    prepare: () => lamina.prepare(),
+    cover: (d) => lamina.cover(d),
+    reveal(d) {
+      lamina.pageAnim?.cancel();
+      lamina.dim.getAnimations().forEach((a) => a.cancel());
+      return done([lamina.card.animate(
+        [{ transform: 'translateY(0)' }, { transform: 'translateY(100%)' }],
+        { duration: d * 0.9, easing: EASE_AWAY, fill: 'forwards' }
+      )]);
+    },
+  };
+
+  const STYLES = { onda, circulo, cortina, cortinaOnda, franjas, curva, lamina, mosaico, telon, laminaBaja };
+  let ptTop = 0;
+
+  /* --- Texto (GSAP) ----------------------------------------------------- */
+
+  // Nombre del destino: aparece entero, sin trocear, con un fundido corto
+  function titleIn(target, delay, style) {
+    if (style.logo) {
+      // Marcado fijo del propio prototipo, sin datos de fuera
+      titleEl.innerHTML = '<span class="pt-logo"><span class="pt-logo__main">PACIENTES</span><span class="pt-logo__accent">Virtuales</span></span>';
+    } else if (on('titleCard')) {
+      titleEl.textContent = DESTINATIONS[target].title;
+    } else {
+      return Promise.resolve();
+    }
+    titleEl.style.color = style.titleInk || '#ffffff';
+    titleEl.hidden = false;
+    return gsap.timeline({ delay })
+      .fromTo(titleEl, { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: 0.3, ease: 'power2.out' })
+      .to({}, { duration: 0.12 });
+  }
+
+  function titleOut() {
+    if (titleEl.hidden) return;
+    gsap.to(titleEl, {
+      autoAlpha: 0, duration: 0.2, ease: 'power1.in',
+      onComplete() { titleEl.hidden = true; },
+    });
+  }
+
+  // El título de la página sube por palabras, no por letras: más sobrio
+  function linkTitle(page, duration, style) {
+    if (!on('linkH1')) return;
+    const h1 = page.querySelector('h1');
+    const help = page.querySelector('.help');
+    const split = SplitText.create(h1, { type: 'lines, words', mask: 'lines' });
+    const tl = gsap.timeline({ delay: duration * (style.titleDelay ?? 0.5) / 1000, onComplete: () => split.revert() });
+    tl.from(split.words, { yPercent: 100, duration: 0.55, stagger: 0.08, ease: 'power3.out' });
+    if (help) tl.from(help, { autoAlpha: 0, duration: 0.4, ease: 'power1.out' }, '-=0.3');
+  }
+
+  /* --- Navegación ------------------------------------------------------- */
+
+  function swap(target) {
+    document.querySelectorAll('[data-page]').forEach((p) => { p.hidden = p.dataset.page !== target; });
+    document.body.dataset.current = target;
+    window.scrollTo(0, 0);
+    return document.querySelector(`[data-page="${target}"]`);
+  }
+
+  async function go(target, { dir, origin }) {
+    if (busy || target === document.body.dataset.current) return;
+    busy = true;
+    const latency  = Number(value('latency'));
+    const duration = Number(value('speed'));
+
+    if (on('reduced')) {
+      await sleep(latency);
+      swap(target);
+      busy = false;
+      return;
+    }
+
+    const name  = value('style');
+    const style = STYLES[name];
+    const colors = on('destColor') ? DESTINATIONS[target] : DEFAULT_COLORS;
+
+    // Cabecera fija: la transición empieza debajo de ella (no en el acceso, que no la tiene)
+    const keepHeader = (on('belowHeader') || style.keepHeader) && target !== 'login' && document.body.dataset.current !== 'login';
+    ptTop = keepHeader ? document.querySelector('.header').getBoundingClientRect().bottom : 0;
+    document.documentElement.style.setProperty('--pt-top', `${ptTop}px`);
+
+    const groupName = style.group || name;
+    Object.entries(groups).forEach(([key, g]) => {
+      g.hidden = key !== groupName;
+      g.getAnimations({ subtree: true }).forEach((a) => a.cancel());
+    });
+    style.prepare(colors, { x: origin.x, y: origin.y - ptTop });
+    // El círculo nace donde se pulsa: no tiene sentido girarlo
+    overlay.classList.toggle('is-back', on('direction') && dir === 'back' && name !== 'circulo' && !style.noRotate);
+    overlay.hidden = false;
+
+    const loading = sleep(latency);
+    const slow = setTimeout(() => {
+      status.textContent = 'Cargando…';
+      status.classList.add('is-visible');
+    }, 1000);
+
+    await Promise.all([style.cover(duration), loading, titleIn(target, duration * 0.75 / 1000, style)]);
+    clearTimeout(slow);
+    status.classList.remove('is-visible');
+    status.textContent = '';
+
+    const page = swap(target);
+    linkTitle(page, duration, style);
+    titleOut();
+    await style.reveal(duration);
+    overlay.hidden = true;
+    groups.circulo.getAnimations().forEach((a) => a.cancel());
+    busy = false;
+  }
+
+  // Origen del círculo: el punto del clic, o el centro del control si se usó el teclado
+  function originOf(e, el) {
+    if (e.detail > 0 && (e.clientX || e.clientY)) return { x: e.clientX, y: e.clientY };
+    const r = el.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
+
+  document.addEventListener('click', (e) => {
+    const trigger = e.target.closest('[data-go]');
+    if (!trigger) return;
+    e.preventDefault();
+    go(trigger.dataset.go, { dir: trigger.dataset.dir, origin: originOf(e, trigger) });
+  });
+
+  document.addEventListener('submit', (e) => {
+    const form = e.target.closest('[data-go-form]');
+    if (!form) return;
+    e.preventDefault();
+    const button = e.submitter || form.querySelector('[type="submit"]');
+    go(form.dataset.goForm, { origin: originOf({ detail: 0 }, button) });
+  });
+
+  const lab = document.querySelector('.lab');
+  lab.querySelector('.lab__toggle').addEventListener('click', (e) => {
+    const collapsed = lab.classList.toggle('is-collapsed');
+    e.currentTarget.textContent = collapsed ? 'mostrar' : 'ocultar';
+  });
+</script>
+</body>
+</html>

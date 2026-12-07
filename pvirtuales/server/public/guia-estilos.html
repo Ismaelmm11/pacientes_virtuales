@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="robots" content="noindex">
+  <title>Guía de estilos · SimulAI</title>
+
+  <!--
+    Guía de estilos de SimulAI.
+    Carga los CSS REALES del sistema: si cambia un token o un componente,
+    esta página cambia con él. Lo único propio es css/05-pages/styleguide.css.
+  -->
+
+  <script>
+    // Igual que el layout base: .js indica que hay JavaScript (el botón de tema solo se muestra así)
+    document.documentElement.classList.add('js');
+    try {
+      var t = localStorage.getItem('simulai-theme');
+      if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+    } catch (e) {}
+  </script>
+
+  <link rel="stylesheet" href="css/layers.css">
+  <link rel="stylesheet" href="css/01-settings/tokens.css">
+  <link rel="stylesheet" href="css/02-generic/fonts.css">
+  <link rel="stylesheet" href="css/02-generic/reset.css">
+  <link rel="stylesheet" href="css/03-elements/base.css">
+  <link rel="stylesheet" href="css/04-components/skip-link.css">
+  <link rel="stylesheet" href="css/04-components/button.css">
+  <link rel="stylesheet" href="css/04-components/badge.css">
+  <link rel="stylesheet" href="css/04-components/chip.css">
+  <link rel="stylesheet" href="css/04-components/field.css">
+  <link rel="stylesheet" href="css/04-components/card.css">
+  <link rel="stylesheet" href="css/04-components/alert.css">
+  <link rel="stylesheet" href="css/04-components/data-list.css">
+  <link rel="stylesheet" href="css/04-components/avatar.css">
+  <link rel="stylesheet" href="css/04-components/theme-toggle.css">
+  <link rel="stylesheet" href="css/04-components/disclosure.css">
+  <link rel="stylesheet" href="css/04-components/dialog.css">
+  <link rel="stylesheet" href="css/04-components/message.css">
+  <link rel="stylesheet" href="css/05-pages/styleguide.css">
+  <link rel="stylesheet" href="css/06-utilities/utilities.css">
+</head>
+<body>
+
+  <!-- Iconos reutilizables (trazos de Lucide) -->
+  <svg xmlns="http://www.w3.org/2000/svg" hidden>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></symbol>
+    <symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-error" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+    <symbol id="i-system" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  </svg>
+
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+  <header class="sg-header">
+    <a class="sg-brand" href="#contenido">SimulAI</a>
+    <div class="sg-header__end">
+      <span class="sg-header__note">Prueba los dos temas</span>
+      <button class="btn btn--ghost btn--icon theme-toggle" type="button" data-theme-toggle aria-label="Cambiar tema">
+        <svg class="theme-toggle__icon theme-toggle__icon--system" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-system"/></svg>
+        <svg class="theme-toggle__icon theme-toggle__icon--light" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-sun"/></svg>
+        <svg class="theme-toggle__icon theme-toggle__icon--dark" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-moon"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="contenido" class="sg-main" tabindex="-1">
+
+    <!-- ================================================================ -->
+    <div class="sg-hero">
+      <h5>Sistema de diseño</h5>
+      <h1>Guía de <span class="text-accent">estilos</span></h1>
+      <p>Colores, tipografía y componentes de la nueva interfaz de Pacientes Virtuales. Todo lo que ves aquí sale de los mismos ficheros CSS que usará la aplicación.</p>
+      <nav class="sg-nav" aria-label="Secciones de la guía">
+        <a href="#color">Color</a>
+        <a href="#tipografia">Tipografía</a>
+        <a href="#botones">Botones</a>
+        <a href="#formularios">Formularios</a>
+        <a href="#estados">Estados</a>
+        <a href="#tarjetas">Tarjetas</a>
+        <a href="#desplegables">Desplegables</a>
+        <a href="#ventanas">Ventanas</a>
+        <a href="#mensajes">Mensajes</a>
+        <a href="#listados">Listados</a>
+        <a href="#forma">Forma y espacio</a>
+      </nav>
+    </div>
+
+    <!-- ================================================================ -->
+    <section class="sg-section" id="color" aria-labelledby="color-title">
+      <div class="sg-section__head">
+        <h2 id="color-title">Color</h2>
+        <p>El color vive en los rellenos, nunca en el texto. La tinta es siempre la misma y cada pareja está verificada por encima de 4.5:1. Cambia de tema arriba a la derecha: estas muestras se adaptan solas.</p>
+      </div>
+
+      <div class="sg-block">
+        <h3>Superficies y tinta</h3>
+        <div class="sg-swatches">
+          <div class="sg-swatch"><div class="sg-swatch__chip" data-sg="--sw:--surface-page"></div><span class="sg-swatch__name">Fondo</span><span class="sg-swatch__token">--surface-page</span></div>
+          <div class="sg-swatch"><div class="sg-swatch__chip" data-sg="--sw:--surface-card"></div><span class="sg-swatch__name">Tarjeta</span><span class="sg-swatch__token">--surface-card</span></div>
+          <div class="sg-swatch"><div class="sg-swatch__chip" data-sg="--sw:--surface-sunken"></div><span class="sg-swatch__name">Hundido</span><span class="sg-swatch__token">--surface-sunken</span></div>
+          <div class="sg-swatch"><div class="sg-swatch__chip" data-sg="--sw:--border-strong"></div><span class="sg-swatch__name">Borde</span><span class="sg-swatch__token">--border-strong</span></div>
+          <div class="sg-swatch"><div class="sg-swatch__chip" data-sg="--sw:--ink"></div><span class="sg-swatch__name">Tinta</span><span class="sg-swatch__token">--ink</span></div>
+          <div class="sg-swatch"><div class="sg-swatch__chip" data-sg="--sw:--ink-muted"></div><span class="sg-swatch__name">Tinta secundaria</span><span class="sg-swatch__token">--ink-muted</span></div>
+          <div class="sg-swatch"><div class="sg-swatch__chip" data-sg="--sw:--ink-subtle"></div><span class="sg-swatch__name">Tinta atenuada</span><span class="sg-swatch__token">--ink-subtle</span></div>
+        </div>
+      </div>
+
+      <div class="sg-block">
+        <h3>Acción y estados</h3>
+        <div class="sg-swatches">
+          <div class="sg-swatch"><div class="sg-swatch__chip" data-sg="--sw:--action"></div><span class="sg-swatch__name">Acción</span><span class="sg-swatch__token">--action</span></div>
+          <div class="sg-swatch"><div class="sg-swatch__chip" data-sg="--sw:--action-soft"></div><span class="sg-swatch__name">Acción suave</span><span class="sg-swatch__token">--action-soft</span></div>
+          <div class="sg-swatch"><div class="sg-swatch__chip" data-sg="--sw:--solid"></div><span class="sg-swatch__name">Sólido</span><span class="sg-swatch__token">--solid</span></div>
+          <div class="sg-swatch"><div class="sg-swatch__chip" data-sg="--sw:--success"></div><span class="sg-swatch__name">Éxito</span><span class="sg-swatch__token">--success</span></div>
+          <div class="sg-swatch"><div class="sg-swatch__chip" data-sg="--sw:--danger"></div><span class="sg-swatch__name">Error</span><span class="sg-swatch__token">--danger</span></div>
+          <div class="sg-swatch"><div class="sg-swatch__chip" data-sg="--sw:--warning"></div><span class="sg-swatch__name">Aviso</span><span class="sg-swatch__token">--warning</span></div>
+          <div class="sg-swatch"><div class="sg-swatch__chip" data-sg="--sw:--info"></div><span class="sg-swatch__name">Información</span><span class="sg-swatch__token">--info</span></div>
+        </div>
+      </div>
+
+      <div class="sg-block">
+        <h3>Rellenos de tarjeta</h3>
+        <p>La pieza central del diseño. Identifican, no comunican: siempre con la misma tinta encima.</p>
+        <div class="sg-fills">
+          <div class="sg-fill" data-sg="--sw:--fill-rose"><span class="sg-fill__big">Aa</span><span class="sg-fill__info"><strong>Rosa</strong><span>--fill-rose</span><span>7.45:1</span></span></div>
+          <div class="sg-fill" data-sg="--sw:--fill-lavender"><span class="sg-fill__big">Aa</span><span class="sg-fill__info"><strong>Lavanda</strong><span>--fill-lavender</span><span>7.20:1</span></span></div>
+          <div class="sg-fill" data-sg="--sw:--fill-blue"><span class="sg-fill__big">Aa</span><span class="sg-fill__info"><strong>Azul</strong><span>--fill-blue</span><span>11.53:1</span></span></div>
+          <div class="sg-fill" data-sg="--sw:--fill-mint"><span class="sg-fill__big">Aa</span><span class="sg-fill__info"><strong>Menta</strong><span>--fill-mint</span><span>13.64:1</span></span></div>
+          <div class="sg-fill" data-sg="--sw:--fill-aqua"><span class="sg-fill__big">Aa</span><span class="sg-fill__info"><strong>Agua</strong><span>--fill-aqua</span><span>13.26:1</span></span></div>
+          <div class="sg-fill" data-sg="--sw:--fill-cyan"><span class="sg-fill__big">Aa</span><span class="sg-fill__info"><strong>Cian</strong><span>--fill-cyan</span><span>10.21:1</span></span></div>
+        </div>
+      </div>
+
+      <div class="sg-block">
+        <h3>Serie de gráficas</h3>
+        <p>Ocho colores para las analíticas de resultados, ordenados para que dos series contiguas nunca se confundan.</p>
+        <div class="sg-chart" role="img" aria-label="Serie de ocho colores para gráficas">
+          <span data-sg="--sw:--chart-1"></span><span data-sg="--sw:--chart-2"></span><span data-sg="--sw:--chart-3"></span><span data-sg="--sw:--chart-4"></span>
+          <span data-sg="--sw:--chart-5"></span><span data-sg="--sw:--chart-6"></span><span data-sg="--sw:--chart-7"></span><span data-sg="--sw:--chart-8"></span>
+        </div>
+      </div>
+
+      <div class="sg-block">
+        <h3>Paleta completa</h3>
+        <p>Los treinta colores de origen (primitivos). Los componentes nunca los usan directamente: pasan siempre por un token semántico.</p>
+        <div class="sg-swatches" id="sg-palette"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <section class="sg-section" id="tipografia" aria-labelledby="tipo-title">
+      <div class="sg-section__head">
+        <h2 id="tipo-title">Tipografía</h2>
+        <p>Tres familias, tres trabajos distintos. Londrina Solid para titular, Fleur De Leah para destacar una palabra, Roboto Mono para leer.</p>
+      </div>
+
+      <div class="sg-pairing">
+        <h5>Así conviven</h5>
+        <h2>Practica tu <span class="text-accent">anamnesis</span> con pacientes que responden</h2>
+        <p>Entrevista a un paciente simulado, detecta los síntomas que oculta y responde el cuestionario al terminar. Cada conversación queda guardada para revisarla después.</p>
+      </div>
+
+      <div class="sg-panel">
+        <h4>Londrina Solid · titulares</h4>
+        <div>
+          <div class="sg-type-row"><div class="sg-type-meta"><strong>Display XL</strong><span>--display-xl · 900</span></div><span class="sg-sample-display-xl">Pacientes</span></div>
+          <div class="sg-type-row"><div class="sg-type-meta"><strong>Display L · h1</strong><span>--display-lg · 900</span></div><span class="sg-sample-display-lg">Mis asignaturas</span></div>
+          <div class="sg-type-row"><div class="sg-type-meta"><strong>Display M · h2</strong><span>--display-md · 900</span></div><span class="sg-sample-display-md">Resultados del test</span></div>
+          <div class="sg-type-row"><div class="sg-type-meta"><strong>Display S · h3</strong><span>--display-sm · 400</span></div><span class="sg-sample-display-sm">Historial de consultas</span></div>
+        </div>
+        <p class="sg-label">Solo existen los pesos 400 y 900. Cualquier otro valor obliga al navegador a inventar una negrita deformada.</p>
+      </div>
+
+      <div class="sg-panel">
+        <h4>Fleur De Leah · palabras destacadas</h4>
+        <div>
+          <div class="sg-type-row"><div class="sg-type-meta"><strong>Script L</strong><span>--script-lg</span></div><span class="sg-sample-script-lg">Bienvenida</span></div>
+          <div class="sg-type-row"><div class="sg-type-meta"><strong>Script M</strong><span>--script-md</span></div><span class="sg-sample-script-md">enhorabuena</span></div>
+          <div class="sg-type-row"><div class="sg-type-meta"><strong>En línea</strong><span>.text-accent</span></div><span class="sg-sample-display-md">Tu primer <span class="text-accent">paciente</span></span></div>
+        </div>
+        <p class="sg-label">Una o dos palabras como mucho. Nunca en mayúsculas ni en bloques de texto.</p>
+      </div>
+
+      <div class="sg-panel">
+        <h4>Roboto Mono · texto</h4>
+        <div>
+          <div class="sg-type-row"><div class="sg-type-meta"><strong>XL</strong><span>--text-xl · 20px</span></div><span class="sg-sample-text-xl">Dolor torácico atípico</span></div>
+          <div class="sg-type-row"><div class="sg-type-meta"><strong>L · entradilla</strong><span>--text-lg · 17px</span></div><span class="sg-sample-text-lg">Mujer de 54 años que acude por molestias</span></div>
+          <div class="sg-type-row"><div class="sg-type-meta"><strong>Base · cuerpo</strong><span>--text-base · 15px</span></div><span class="sg-sample-text-base">Refiere opresión desde hace tres días, sin fiebre.</span></div>
+          <div class="sg-type-row"><div class="sg-type-meta"><strong>S · apoyo</strong><span>--text-sm · 13px</span></div><span class="sg-sample-text-sm">Última consulta hace 2 horas</span></div>
+          <div class="sg-type-row"><div class="sg-type-meta"><strong>XS · metadatos</strong><span>--text-xs · 12px</span></div><span class="sg-sample-text-xs">Creado el 03/10/2026 · Modo avanzado</span></div>
+        </div>
+        <div class="sg-weights" aria-label="Pesos disponibles">
+          <span>Ligera 300</span><span>Normal 400</span><span>Media 500</span><span>Negrita 700</span>
+        </div>
+        <p>La mono alinea las cifras sola, sin trucos: 08.50 · 10.00 · 06.75. Por eso en tablas y notas se lee tan bien. En prosa larga ocupa más ancho, así que la medida de línea está limitada a 62 caracteres, como este párrafo.</p>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <section class="sg-section" id="botones" aria-labelledby="botones-title">
+      <div class="sg-section__head">
+        <h2 id="botones-title">Botones</h2>
+        <p>Una sola acción principal por pantalla. El resto, en orden de importancia descendente. Todos llevan relieve: canto y sombra dura. Pásales el ratón o púlsalos: se hunden.</p>
+      </div>
+
+      <div class="sg-panel">
+        <div class="sg-block">
+          <span class="sg-label">Variantes</span>
+          <div class="sg-demo">
+            <button class="btn btn--primary" type="button">Principal</button>
+            <button class="btn btn--solid" type="button">Sólido</button>
+            <button class="btn btn--soft" type="button">Suave</button>
+            <button class="btn" type="button">Por defecto</button>
+            <button class="btn btn--ghost" type="button">Fantasma</button>
+            <button class="btn btn--danger" type="button">Eliminar</button>
+          </div>
+        </div>
+        <div class="sg-block">
+          <span class="sg-label">Con icono</span>
+          <div class="sg-demo">
+            <button class="btn btn--primary" type="button"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-plus"/></svg>Nuevo paciente</button>
+            <button class="btn btn--solid" type="button">Empezar consulta<svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+            <button class="btn btn--danger" type="button"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-trash"/></svg>Borrar</button>
+          </div>
+        </div>
+        <div class="sg-block">
+          <span class="sg-label">Tamaños, solo icono y desactivado</span>
+          <div class="sg-demo">
+            <button class="btn btn--primary btn--sm" type="button">Pequeño</button>
+            <button class="btn btn--primary" type="button">Normal</button>
+            <button class="btn btn--primary btn--lg" type="button">Grande</button>
+            <button class="btn btn--soft btn--icon" type="button" aria-label="Buscar"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-search"/></svg></button>
+            <button class="btn btn--ghost btn--icon" type="button" aria-label="Abrir chat"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-chat"/></svg></button>
+            <button class="btn btn--primary" type="button" disabled>Desactivado</button>
+          </div>
+        </div>
+        <div class="sg-block">
+          <span class="sg-label">Color de estado (paciente del alumno)</span>
+          <div class="sg-demo">
+            <button class="btn btn--available" type="button">Simular</button>
+            <button class="btn btn--progress" type="button">Ir al cuestionario</button>
+            <button class="btn btn--review" type="button" aria-disabled="true" aria-describedby="sg-review-note">En corrección</button>
+            <button class="btn btn--done" type="button">Ver resultado</button>
+            <span class="sr-only" id="sg-review-note">Tu profesor está corrigiendo el cuestionario.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <section class="sg-section" id="formularios" aria-labelledby="form-title">
+      <div class="sg-section__head">
+        <h2 id="form-title">Formularios</h2>
+        <p>Los errores salen del atributo aria-invalid, así nunca hay uno que se vea pero no se anuncie al lector de pantalla.</p>
+      </div>
+
+      <form class="sg-panel" onsubmit="return false">
+        <div class="sg-form-grid">
+          <div class="field">
+            <label class="field__label" for="f-nombre">Nombre del caso<span class="field__required" aria-hidden="true">*</span></label>
+            <input class="input" id="f-nombre" type="text" placeholder="Dolor torácico atípico" aria-describedby="f-nombre-hint" required>
+            <p class="field__hint" id="f-nombre-hint">Lo verán los alumnos en su listado.</p>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="f-email">Email del alumno</label>
+            <input class="input" id="f-email" type="email" value="lucia.perez@" aria-invalid="true" aria-describedby="f-email-error">
+            <p class="field__error" id="f-email-error"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-alert"/></svg>Falta el dominio del email.</p>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="f-asig">Asignatura</label>
+            <div class="select-wrap">
+              <select class="select" id="f-asig">
+                <option>Cardiología clínica</option>
+                <option>Medicina interna</option>
+                <option>Pediatría</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="f-intentos">Intentos máximos</label>
+            <input class="input" id="f-intentos" type="number" value="3" min="1">
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="f-off">Modo</label>
+            <input class="input" id="f-off" type="text" value="Avanzado" disabled>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="f-desc">Descripción del paciente</label>
+          <textarea class="textarea" id="f-desc" placeholder="Mujer de 54 años, administrativa, acude a urgencias por…"></textarea>
+        </div>
+
+        <fieldset class="field">
+          <legend class="field__label">Síntomas que refiere</legend>
+          <div class="chip-group">
+            <label class="chip"><input class="chip__input" type="checkbox" name="s" checked>Fiebre</label>
+            <label class="chip"><input class="chip__input" type="checkbox" name="s">Cefalea</label>
+            <label class="chip"><input class="chip__input" type="checkbox" name="s" checked>Tos</label>
+            <label class="chip"><input class="chip__input" type="checkbox" name="s">Disnea</label>
+            <label class="chip"><input class="chip__input" type="checkbox" name="s">Dolor torácico</label>
+            <label class="chip"><input class="chip__input" type="checkbox" name="s" disabled>No disponible</label>
+          </div>
+        </fieldset>
+
+        <div class="sg-demo">
+          <label class="check"><input type="checkbox" checked>Barajar el orden de las preguntas</label>
+          <label class="check"><input type="radio" name="vis" checked>Práctica</label>
+          <label class="check"><input type="radio" name="vis">Examen</label>
+        </div>
+
+        <div class="sg-demo">
+          <button class="btn btn--primary" type="submit">Guardar paciente</button>
+          <button class="btn btn--ghost" type="button">Cancelar</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ================================================================ -->
+    <section class="sg-section" id="estados" aria-labelledby="estados-title">
+      <div class="sg-section__head">
+        <h2 id="estados-title">Estados</h2>
+        <p>Un intento de simulación tiene tres estados y aparece en cinco pantallas distintas. Siempre se representa igual.</p>
+      </div>
+
+      <div class="sg-panel">
+        <div class="sg-block">
+          <span class="sg-label">Estados de un intento</span>
+          <div class="sg-demo">
+            <span class="badge badge--info badge--dot">En curso</span>
+            <span class="badge badge--warning badge--dot">Pendiente de corrección</span>
+            <span class="badge badge--success badge--dot">Corregido</span>
+          </div>
+        </div>
+        <div class="sg-block">
+          <span class="sg-label">Otras insignias</span>
+          <div class="sg-demo">
+            <span class="badge badge--action">Publicado</span>
+            <span class="badge">Borrador</span>
+            <span class="badge badge--danger badge--dot">Sin intentos</span>
+            <span class="badge badge--success">Aprobado</span>
+          </div>
+        </div>
+        <div class="sg-block">
+          <span class="sg-label">Estado de un paciente (romboide con relieve)</span>
+          <div class="sg-demo">
+            <span class="badge badge--tag badge--action"><span class="badge__text">Disponible</span></span>
+            <span class="badge badge--tag badge--info"><span class="badge__text">Cuestionario pendiente</span></span>
+            <span class="badge badge--tag badge--warning"><span class="badge__text">En corrección</span></span>
+            <span class="badge badge--tag badge--success"><span class="badge__text">Resultado publicado</span></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="sg-block">
+        <h3>Avisos</h3>
+        <div class="alert alert--success" role="status">
+          <svg class="alert__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-ok"/></svg>
+          <div class="alert__body">Paciente publicado. Ya está disponible para consultas.</div>
+        </div>
+        <div class="alert alert--info" role="status">
+          <svg class="alert__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-info"/></svg>
+          <div class="alert__body">Los resultados se mostrarán cuando el profesor los publique.</div>
+        </div>
+        <div class="alert alert--warning" role="status">
+          <svg class="alert__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-warn"/></svg>
+          <div class="alert__body"><p class="alert__title">Te queda un intento</p>Si sales ahora, la consulta contará como realizada.</div>
+        </div>
+        <div class="alert alert--danger" role="alert">
+          <svg class="alert__icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-error"/></svg>
+          <div class="alert__body">No se ha podido conectar con el paciente. Inténtalo de nuevo en unos segundos.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <section class="sg-section" id="tarjetas" aria-labelledby="tarjetas-title">
+      <div class="sg-section__head">
+        <h2 id="tarjetas-title">Tarjetas</h2>
+        <p>Inspiradas en el diseño de referencia. Toda la tarjeta es clicable, pero el lector de pantalla anuncia un solo enlace con el nombre del caso.</p>
+      </div>
+
+      <div class="sg-cards">
+        <article class="card card--blue card--link">
+          <div class="card__header">
+            <div>
+              <h3 class="card__title"><a class="card__link" href="#tarjetas">Dolor torácico atípico</a></h3>
+              <p class="card__meta">Cardiología · 2 de 3 intentos</p>
+            </div>
+            <button class="btn btn--ghost btn--icon btn--sm" type="button" aria-label="Más opciones"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-more"/></svg></button>
+          </div>
+          <hr class="card__divider">
+          <div class="sg-person">
+            <span class="avatar avatar--sm avatar--rose" aria-hidden="true">MG</span>
+            <div><strong>María García, 54</strong><small>Administrativa</small></div>
+          </div>
+        </article>
+
+        <article class="card card--rose card--link">
+          <div class="card__header">
+            <div>
+              <h3 class="card__title"><a class="card__link" href="#tarjetas">Cefalea de inicio brusco</a></h3>
+              <p class="card__meta">Neurología · Examen</p>
+            </div>
+            <span class="badge badge--warning badge--dot">Pendiente</span>
+          </div>
+          <hr class="card__divider">
+          <div class="sg-person">
+            <span class="avatar avatar--sm avatar--aqua" aria-hidden="true">JR</span>
+            <div><strong>Javier Ruiz, 38</strong><small>Profesor de secundaria</small></div>
+          </div>
+        </article>
+
+        <article class="card card--lavender card--link">
+          <div class="card__header">
+            <div>
+              <h3 class="card__title"><a class="card__link" href="#tarjetas">Fiebre en lactante</a></h3>
+              <p class="card__meta">Pediatría · Práctica libre</p>
+            </div>
+          </div>
+          <hr class="card__divider">
+          <div class="card__footer">
+            <span class="card__meta">Sin consultas todavía</span>
+            <button class="btn btn--solid btn--sm" type="button">Empezar</button>
+          </div>
+        </article>
+
+        <article class="card card--mint">
+          <h3 class="card__title">Nota media</h3>
+          <span class="sg-stat">7.85</span>
+          <p class="card__meta">12 tests corregidos</p>
+        </article>
+
+        <article class="card card--raised">
+          <div class="card__header">
+            <h3 class="card__title">Por corregir</h3>
+            <span class="badge badge--warning">4</span>
+          </div>
+          <p class="card__meta">Tests con preguntas abiertas esperando tu nota.</p>
+          <div class="card__footer">
+            <button class="btn btn--soft btn--sm" type="button">Revisar</button>
+          </div>
+        </article>
+
+        <article class="card">
+          <h3 class="card__title">Tarjeta neutra</h3>
+          <p class="card__meta">Para contenido que no necesita color propio. Borde suave, sin sombra.</p>
+        </article>
+
+        <article class="card card--relief">
+          <h3 class="card__title">Tarjeta con relieve</h3>
+          <p class="card__meta">.card--relief: el canto y la sombra dura de la aplicación. Combinable con los rellenos de color.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <section class="sg-section" id="desplegables" aria-labelledby="desplegables-title">
+      <div class="sg-section__head">
+        <h2 id="desplegables-title">Desplegables</h2>
+        <p>Sobre &lt;details&gt; nativo: funcionan con teclado y sin JavaScript. Con relieve y color (asignaturas) o planos (filas dentro de otro). Se abren con movimiento suave y lo marcado con data-disclosure-item entra escalonado.</p>
+      </div>
+
+      <details class="disclosure disclosure--lavender">
+        <summary class="disclosure__summary">
+          <strong>Medicina Interna</strong>
+          <svg class="disclosure__chevron" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-chevron"/></svg>
+        </summary>
+        <div class="disclosure__body">
+          <details class="disclosure disclosure--flat" data-disclosure-item>
+            <summary class="disclosure__summary">
+              <span class="avatar avatar--sm avatar--round avatar--lavender" aria-hidden="true">JR</span>
+              Dolor torácico de esfuerzo
+              <span class="badge badge--tag badge--action"><span class="badge__text">Disponible</span></span>
+              <svg class="disclosure__chevron" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-chevron"/></svg>
+            </summary>
+            <div class="disclosure__body">
+              <div class="sg-demo">
+                <span class="avatar avatar--lg avatar--relief avatar--lavender" aria-hidden="true" data-disclosure-item>JR</span>
+                <p data-disclosure-item>Avatar grande con relieve (.avatar--relief) y la ficha del caso.</p>
+              </div>
+            </div>
+          </details>
+          <details class="disclosure disclosure--flat" data-disclosure-item>
+            <summary class="disclosure__summary">
+              <span class="avatar avatar--sm avatar--round avatar--lavender" aria-hidden="true">MT</span>
+              Cansancio y sed constante
+              <span class="badge badge--tag badge--info"><span class="badge__text">Cuestionario pendiente</span></span>
+              <svg class="disclosure__chevron" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-chevron"/></svg>
+            </summary>
+            <div class="disclosure__body"><p>…</p></div>
+          </details>
+        </div>
+      </details>
+    </section>
+
+    <!-- ================================================================ -->
+    <section class="sg-section" id="ventanas" aria-labelledby="ventanas-title">
+      <div class="sg-section__head">
+        <h2 id="ventanas-title">Ventanas</h2>
+        <p>Ventana de confirmación (.dialog) sobre &lt;dialog&gt; nativo abierto con showModal(): mantiene el foco dentro, se cierra con Esc y bloquea lo de detrás. Con relieve. El botón principal va el último: a la derecha en escritorio y arriba en móvil. En Blade: &lt;x-ui.dialog&gt;.</p>
+      </div>
+
+      <button class="btn btn--solid" type="button" data-sg-dialog-open>Abrir la ventana de ejemplo</button>
+
+      <dialog class="dialog" id="sg-dialog" aria-labelledby="sg-dialog-title" aria-describedby="sg-dialog-text">
+        <h2 class="dialog__title" id="sg-dialog-title">¿Salir de la consulta?</h2>
+        <p class="dialog__text" id="sg-dialog-text">Si sales ahora sin finalizar la consulta, perderás el intento con este paciente.</p>
+        <div class="dialog__actions">
+          <button class="btn btn--danger" type="button" data-sg-dialog-close>Salir y perder el intento</button>
+          <button class="btn btn--primary" type="button" data-sg-dialog-close autofocus>Seguir en la consulta</button>
+        </div>
+      </dialog>
+    </section>
+
+    <!-- ================================================================ -->
+    <section class="sg-section" id="mensajes" aria-labelledby="mensajes-title">
+      <div class="sg-section__head">
+        <h2 id="mensajes-title">Mensajes</h2>
+        <p>La conversación con el paciente (.msg-list y .msg), en el chat y en el resultado del alumno. Sin foto y con relieve. El texto entra siempre como texto, nunca como HTML.</p>
+      </div>
+      <ol class="msg-list">
+        <li class="msg msg--patient"><span class="msg__author">Juan Ruiz</span><p class="msg__text">Buenas, doctor. Me noto raro al subir escaleras.</p></li>
+        <li class="msg msg--student"><span class="sr-only">Tú:</span><p class="msg__text">¿Qué nota exactamente?</p></li>
+      </ol>
+      <p>Insignias del resultado: <span class="badge badge--tag badge--success"><span class="badge__text">Correcta</span></span> <span class="badge badge--tag badge--danger"><span class="badge__text">Incorrecta</span></span> <span class="badge badge--tag"><span class="badge__text">Sin responder</span></span></p>
+    </section>
+
+    <!-- ================================================================ -->
+    <section class="sg-section" id="listados" aria-labelledby="listados-title">
+      <div class="sg-section__head">
+        <h2 id="listados-title">Listados</h2>
+        <p>Una tabla de verdad que se convierte en tarjetas cuando su contenedor se estrecha. Arrastra la esquina inferior derecha del recuadro para verlo sin cambiar el tamaño de la ventana.</p>
+      </div>
+
+      <div class="sg-resizable">
+        <div class="data-list-wrap">
+          <table class="data-list">
+            <thead>
+              <tr>
+                <th scope="col">Alumno</th>
+                <th scope="col">Paciente</th>
+                <th scope="col">Fecha</th>
+                <th scope="col">Estado</th>
+                <th scope="col" class="is-numeric">Nota</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-label="Alumno"><span class="sg-person"><span class="avatar avatar--sm avatar--blue" aria-hidden="true">LP</span>Lucía Pérez</span></td>
+                <td data-label="Paciente">Dolor torácico atípico</td>
+                <td data-label="Fecha">03/10/2026</td>
+                <td data-label="Estado"><span class="badge badge--success badge--dot">Corregido</span></td>
+                <td data-label="Nota" class="is-numeric">8.50</td>
+              </tr>
+              <tr>
+                <td data-label="Alumno"><span class="sg-person"><span class="avatar avatar--sm avatar--mint" aria-hidden="true">DM</span>Daniel Martín</span></td>
+                <td data-label="Paciente">Cefalea de inicio brusco</td>
+                <td data-label="Fecha">02/10/2026</td>
+                <td data-label="Estado"><span class="badge badge--warning badge--dot">Pendiente de corrección</span></td>
+                <td data-label="Nota" class="is-numeric">-</td>
+              </tr>
+              <tr>
+                <td data-label="Alumno"><span class="sg-person"><span class="avatar avatar--sm avatar--lavender" aria-hidden="true">AS</span>Ana Sánchez</span></td>
+                <td data-label="Paciente">Fiebre en lactante</td>
+                <td data-label="Fecha">02/10/2026</td>
+                <td data-label="Estado"><span class="badge badge--info badge--dot">En curso</span></td>
+                <td data-label="Nota" class="is-numeric">-</td>
+              </tr>
+              <tr>
+                <td data-label="Alumno"><span class="sg-person"><span class="avatar avatar--sm avatar--rose" aria-hidden="true">PL</span>Pablo López</span></td>
+                <td data-label="Paciente">Dolor torácico atípico</td>
+                <td data-label="Fecha">30/09/2026</td>
+                <td data-label="Estado"><span class="badge badge--success badge--dot">Corregido</span></td>
+                <td data-label="Nota" class="is-numeric">6.75</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <section class="sg-section" id="forma" aria-labelledby="forma-title">
+      <div class="sg-section__head">
+        <h2 id="forma-title">Forma y espacio</h2>
+        <p>Escala de espaciado de 4 en 4 píxeles, radios generosos como en la referencia y sombras tintadas hacia el violeta de la tinta.</p>
+      </div>
+
+      <div class="sg-panel">
+        <h4>Espaciado</h4>
+        <div class="sg-block">
+          <div class="sg-space-row"><span>--space-3xs · 4</span><span class="sg-space-bar" data-sg="--sw:--space-3xs"></span></div>
+          <div class="sg-space-row"><span>--space-2xs · 8</span><span class="sg-space-bar" data-sg="--sw:--space-2xs"></span></div>
+          <div class="sg-space-row"><span>--space-xs · 12</span><span class="sg-space-bar" data-sg="--sw:--space-xs"></span></div>
+          <div class="sg-space-row"><span>--space-sm · 16</span><span class="sg-space-bar" data-sg="--sw:--space-sm"></span></div>
+          <div class="sg-space-row"><span>--space-md · 24</span><span class="sg-space-bar" data-sg="--sw:--space-md"></span></div>
+          <div class="sg-space-row"><span>--space-lg · 32</span><span class="sg-space-bar" data-sg="--sw:--space-lg"></span></div>
+          <div class="sg-space-row"><span>--space-xl · 48</span><span class="sg-space-bar" data-sg="--sw:--space-xl"></span></div>
+          <div class="sg-space-row"><span>--space-2xl · 64</span><span class="sg-space-bar" data-sg="--sw:--space-2xl"></span></div>
+          <div class="sg-space-row"><span>--space-3xl · 96</span><span class="sg-space-bar" data-sg="--sw:--space-3xl"></span></div>
+        </div>
+      </div>
+
+      <div class="sg-block">
+        <h4>Radios</h4>
+        <div class="sg-shapes">
+          <div class="sg-shape" data-sg="border-radius:--radius-sm">--radius-sm</div>
+          <div class="sg-shape" data-sg="border-radius:--radius-md">--radius-md</div>
+          <div class="sg-shape" data-sg="border-radius:--radius-lg">--radius-lg</div>
+          <div class="sg-shape" data-sg="border-radius:--radius-xl">--radius-xl</div>
+          <div class="sg-shape" data-sg="border-radius:--radius-2xl">--radius-2xl</div>
+        </div>
+      </div>
+
+      <div class="sg-block">
+        <h4>Sombras</h4>
+        <div class="sg-shapes">
+          <div class="sg-shape sg-shape--shadow" data-sg="box-shadow:--shadow-xs">--shadow-xs</div>
+          <div class="sg-shape sg-shape--shadow" data-sg="box-shadow:--shadow-sm">--shadow-sm</div>
+          <div class="sg-shape sg-shape--shadow" data-sg="box-shadow:--shadow-md">--shadow-md</div>
+          <div class="sg-shape sg-shape--shadow" data-sg="box-shadow:--shadow-lg">--shadow-lg</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="sg-footer">
+    Guía de estilos de SimulAI · generada desde los tokens de public/css/01-settings/tokens.css
+  </footer>
+
+  <script src="js/modules/theme.js" defer></script>
+  <script src="js/modules/disclosure.js" type="module"></script>
+  <script>
+    // Ventana de ejemplo (sección "Ventanas")
+    (() => {
+      const dialog = document.getElementById('sg-dialog');
+      document.querySelector('[data-sg-dialog-open]').addEventListener('click', () => dialog.showModal());
+      dialog.querySelectorAll('[data-sg-dialog-close]').forEach((b) => b.addEventListener('click', () => dialog.close()));
+    })();
+  </script>
+  <script>
+    /*
+     | Pinta la paleta completa y conecta las muestras con sus tokens.
+     | data-sg="propiedad:--token" → style.propiedad = var(--token)
+     | Se usa var() y no el valor calculado para que todo siga al tema.
+     */
+    (() => {
+      const palette = [
+        ['Azul violáceo profundo', '--p-azul-violaceo', '#2b1eb5'],
+        ['Azul aciano', '--p-azul-aciano', '#5f7ceb'],
+        ['Azul brillante', '--p-azul-brillante', '#3a98e8'],
+        ['Turquesa menta', '--p-turquesa-menta', '#4ae0a4'],
+        ['Verde medio', '--p-verde-medio', '#51c176'],
+        ['Cian brillante', '--p-cian-brillante', '#00c0b8'],
+        ['Verde azulado oscuro', '--p-verde-azulado', '#046b60'],
+        ['Azul pastel claro', '--p-azul-pastel', '#a5d7ee'],
+        ['Lavanda suave', '--p-lavanda-suave', '#8887f4'],
+        ['Violeta grisáceo oscuro', '--p-violeta-gris', '#4a3e62'],
+        ['Granate muy oscuro', '--p-granate', '#57161b'],
+        ['Rojo ladrillo', '--p-rojo-ladrillo', '#982226'],
+        ['Rojo coral', '--p-rojo-coral', '#f1524e'],
+        ['Ocre mostaza', '--p-ocre-mostaza', '#ca8e2d'],
+        ['Crema arena claro', '--p-crema-arena', '#ded0b7'],
+        ['Marrón topo suave', '--p-marron-topo', '#af8f71'],
+        ['Azul marino acero', '--p-azul-marino', '#344e8e'],
+        ['Petróleo oscuro', '--p-petroleo', '#097f9a'],
+        ['Azul celeste', '--p-azul-celeste', '#78b8e8'],
+        ['Verde agua muy claro', '--p-verde-agua', '#bce6e4'],
+        ['Verde hierba', '--p-verde-hierba', '#317f0a'],
+        ['Verde salvia oliva', '--p-verde-salvia', '#708a68'],
+        ['Menta pálido', '--p-menta-palido', '#b8edce'],
+        ['Cian suave', '--p-cian-suave', '#6ed3db'],
+        ['Azul pizarra', '--p-azul-pizarra', '#59849e'],
+        ['Azul lavanda grisáceo', '--p-azul-lavanda', '#94a3d5'],
+        ['Púrpura medio', '--p-purpura-medio', '#7a5fa8'],
+        ['Malva grisáceo', '--p-malva-gris', '#bca0ac'],
+        ['Gris medio suave', '--p-gris-medio', '#a7abae'],
+        ['Gris carbón', '--p-gris-carbon', '#676465'],
+      ];
+
+      const container = document.getElementById('sg-palette');
+      palette.forEach(([name, token, hex]) => {
+        const item = document.createElement('div');
+        item.className = 'sg-swatch';
+        item.innerHTML =
+          '<div class="sg-swatch__chip" data-sg="--sw:' + token + '"></div>' +
+          '<span class="sg-swatch__name">' + name + '</span>' +
+          '<span class="sg-swatch__token">' + token + '</span>' +
+          '<span class="sg-swatch__hex">' + hex + '</span>';
+        container.appendChild(item);
+      });
+
+      document.querySelectorAll('[data-sg]').forEach((el) => {
+        const [prop, token] = el.dataset.sg.split(':');
+        el.style.setProperty(prop, 'var(' + token + ')');
+      });
+    })();
+  </script>
+</body>
+</html>

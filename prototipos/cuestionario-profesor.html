@@ -1,0 +1,1368 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo · Cuestionario del profesor</title>
+
+<!-- Tokens, fuentes y componentes REALES del proyecto: si cambian allí,
+     cambian aquí. Lo propio de la pantalla está en el <style> de abajo y
+     pasará a 05-pages/teacher-quiz.css. -->
+<link rel="stylesheet" href="../pvirtuales/server/public/css/layers.css">
+<link rel="stylesheet" href="../pvirtuales/server/public/css/01-settings/tokens.css">
+<link rel="stylesheet" href="../pvirtuales/server/public/css/02-generic/fonts.css">
+<link rel="stylesheet" href="../pvirtuales/server/public/css/02-generic/reset.css">
+<link rel="stylesheet" href="../pvirtuales/server/public/css/03-elements/base.css">
+<link rel="stylesheet" href="../pvirtuales/server/public/css/04-components/button.css">
+<link rel="stylesheet" href="../pvirtuales/server/public/css/04-components/badge.css">
+<link rel="stylesheet" href="../pvirtuales/server/public/css/04-components/field.css">
+<link rel="stylesheet" href="../pvirtuales/server/public/css/04-components/card.css">
+<link rel="stylesheet" href="../pvirtuales/server/public/css/04-components/alert.css">
+<link rel="stylesheet" href="../pvirtuales/server/public/css/04-components/dialog.css">
+<link rel="stylesheet" href="../pvirtuales/server/public/css/04-components/app-header.css">
+<link rel="stylesheet" href="../pvirtuales/server/public/css/05-pages/patient-form.css">
+<link rel="stylesheet" href="../pvirtuales/server/public/css/06-utilities/utilities.css">
+
+<style>
+  /* ========================================================================
+     Controles: solo existen en el prototipo
+     ======================================================================== */
+  .proto {
+    padding: var(--space-2xs) var(--gutter);
+    font-size: var(--text-xs);
+    background-color: var(--surface-sunken);
+    border-bottom: 2px dashed var(--border-control);
+  }
+  .proto summary { font-weight: var(--weight-text-bold); cursor: pointer; }
+  .proto__body {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-xs) var(--space-md);
+    padding-block: var(--space-2xs);
+  }
+  .proto label { display: inline-flex; align-items: center; gap: 0.4em; }
+
+  /* ========================================================================
+     Pantalla: pasará a 05-pages/teacher-quiz.css
+     ======================================================================== */
+  @layer pages {
+
+    .teacher-quiz {
+      display: grid;
+      gap: var(--space-lg);
+      width: min(48rem, 100% - 2 * var(--gutter));
+      margin-inline: auto;
+      padding-block: var(--space-lg) var(--space-3xl);
+    }
+
+    /* --- Título ---------------------------------------------------------- */
+
+    .teacher-quiz__intro {
+      display: grid;
+      justify-items: center;
+      gap: var(--space-2xs);
+      text-align: center;
+    }
+
+    .teacher-quiz__title {
+      font-size: var(--display-md);
+      font-weight: var(--weight-heading);
+    }
+
+    .teacher-quiz__patient {
+      font-size: var(--text-sm);
+      color: var(--ink-muted);
+    }
+
+    /* --- Resumen de ajustes ---------------------------------------------- */
+
+    .quiz-settings {
+      display: flex;
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm) var(--space-md);
+    }
+
+    .quiz-settings__label {
+      font-family: var(--font-text);
+      font-size: var(--text-xs);
+      font-weight: var(--weight-text-bold);
+      letter-spacing: var(--tracking-caps);
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .quiz-settings__text {
+      font-size: var(--text-base);
+      font-weight: var(--weight-text-medium);
+    }
+
+    .quiz-settings__points {
+      margin-top: var(--space-3xs);
+      font-size: var(--text-sm);
+      color: var(--ink-muted);
+    }
+
+    /* --- Lista de preguntas ---------------------------------------------- */
+
+    .quiz-list {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .quiz-list__head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+
+    .quiz-list__title {
+      font-size: var(--display-sm);
+    }
+
+    .quiz-list__count {
+      font-size: var(--text-sm);
+      color: var(--ink-muted);
+    }
+
+    /* Separación con margen y no con gap: así, al quitar o añadir una
+       pregunta, el hueco también se anima (un gap saltaría de golpe) */
+    .quiz-list__items {
+      display: grid;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .quiz-list__items > li { margin: 0; }
+    .quiz-list__items > li + li { margin-top: var(--space-md); }
+
+    .quiz-list__add {
+      justify-self: center;
+      min-width: min(18rem, 100%);
+    }
+
+    .quiz-empty {
+      display: grid;
+      justify-items: center;
+      gap: var(--space-md);
+      padding: var(--space-xl) var(--space-md);
+      text-align: center;
+      color: var(--ink-muted);
+      border: 2px dashed var(--border-control);
+      border-radius: var(--radius-lg);
+    }
+
+    .quiz-empty p { max-width: var(--measure); margin-inline: auto; }
+
+    /* --- Tarjeta de una pregunta ----------------------------------------- */
+
+    .question {
+      gap: var(--space-sm);
+    }
+
+    .question__head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-2xs) var(--space-xs);
+    }
+
+    .question__number {
+      font-size: var(--text-sm);
+      font-weight: var(--weight-text-bold);
+      color: var(--ink-muted);
+    }
+
+    .question__text {
+      font-size: var(--text-lg);
+      font-weight: var(--weight-text-medium);
+      line-height: var(--leading-snug);
+    }
+
+    .question__options {
+      display: grid;
+      gap: var(--space-3xs);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .question__options > li {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--space-2xs);
+      margin: 0;
+      padding: var(--space-3xs) var(--space-xs);
+      border-radius: var(--radius-md);
+    }
+
+    .question__options svg {
+      width: 1.25em;
+      height: 1.25em;
+      margin-top: 0.1em;
+      flex-shrink: 0;
+    }
+
+    /* La correcta: relleno suave y el icono en verde; el texto, en tinta */
+    .question__option--correct {
+      font-weight: var(--weight-text-medium);
+      background-color: var(--success-fill);
+    }
+    .question__option--correct svg { color: var(--success); }
+
+    .question__option-dot {
+      width: 1.25em;
+      height: 1.25em;
+      margin-top: 0.1em;
+      flex-shrink: 0;
+      border: 2px solid var(--border-control);
+      border-radius: 50%;
+    }
+
+    .question__note {
+      font-size: var(--text-sm);
+      color: var(--ink-muted);
+    }
+
+    .question__actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+      padding-top: var(--space-xs);
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    /* --- Formulario de una pregunta (en el sitio) ------------------------ */
+
+    .question-form {
+      display: grid;
+      gap: var(--space-md);
+      padding: var(--space-md);
+      background-color: var(--surface-card);
+      border: var(--relief-width) solid var(--action);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--relief-md);
+    }
+
+    .question-form__title {
+      font-size: var(--text-lg);
+      font-weight: var(--weight-text-bold);
+    }
+
+    /* Recibe el foco por código al abrir el formulario para que el lector
+       lo anuncie; no es un control, así que no lleva anillo */
+    .question-form__title:focus-visible { box-shadow: none; }
+
+    /* Tres tipos: en estrecho se apilan */
+    .question-form .form-choice__options {
+      grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    }
+
+    .option-row {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: var(--space-xs);
+      margin: 0;
+    }
+
+    /* El círculo para marcar la correcta, con su texto al lado */
+    .option-row__correct {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35em;
+      min-height: 2.75rem;
+      padding-inline: var(--space-2xs);
+      font-size: var(--text-xs);
+      font-weight: var(--weight-text-medium);
+      color: var(--ink-muted);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+    }
+
+    .option-row__correct input {
+      width: 1.25rem;
+      height: 1.25rem;
+      margin: 0;
+      accent-color: var(--success);
+      cursor: pointer;
+    }
+
+    .option-row__correct:has(:checked) {
+      color: var(--ink);
+      background-color: var(--success-fill);
+    }
+
+    .option-row__correct-text { white-space: nowrap; }
+
+    /* Estrecho: "Correcta" y la papelera arriba, el texto debajo a lo ancho */
+    @media (width < 30rem) {
+      .option-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "correct remove" "text text";
+        padding: var(--space-xs);
+        background-color: var(--surface-sunken);
+        border-radius: var(--radius-lg);
+      }
+      .option-row__correct { grid-area: correct; justify-self: start; }
+      .option-row > .input { grid-area: text; }
+      .option-row > [data-remove-option] { grid-area: remove; }
+    }
+
+    .option-list {
+      display: grid;
+      gap: var(--space-xs);
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+
+    .option-list > legend {
+      float: left;
+      width: 100%;
+      margin-bottom: var(--space-3xs);
+    }
+
+    .option-list__items {
+      display: grid;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .option-list__items > li + li { margin-top: var(--space-xs); }
+
+    .question-form__fold {
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+    }
+
+    .question-form__fold > summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-xs);
+      min-height: 2.75rem;
+      padding: var(--space-xs) var(--space-md);
+      font-weight: var(--weight-text-medium);
+      list-style: none;
+      cursor: pointer;
+    }
+    .question-form__fold > summary::-webkit-details-marker { display: none; }
+    .question-form__fold > summary svg {
+      width: 1.25em;
+      height: 1.25em;
+      transition: rotate var(--duration-normal) var(--ease-out-quart);
+    }
+    .question-form__fold[open] > summary svg { rotate: 180deg; }
+
+    .question-form__fold-body {
+      display: grid;
+      gap: var(--space-sm);
+      padding: 0 var(--space-md) var(--space-md);
+    }
+
+    .question-form__actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: var(--space-xs);
+    }
+
+    /* --- Ventana de ajustes ---------------------------------------------- */
+
+    .settings-dialog {
+      width: min(36rem, 100% - 2 * var(--gutter));
+    }
+
+    .settings-dialog form {
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .settings-dialog [hidden] { display: none; }
+
+    .settings-dialog .form-choice__options {
+      grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+    }
+
+    .settings-dialog__group {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .settings-dialog__count {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+
+    .settings-dialog__count .input {
+      width: 6rem;
+    }
+
+    /* Lo que pasará, en una frase */
+    .settings-dialog__preview {
+      padding: var(--space-sm) var(--space-md);
+      font-weight: var(--weight-text-medium);
+      background-color: var(--surface-sunken);
+      border-radius: var(--radius-lg);
+    }
+  }
+</style>
+</head>
+<body>
+
+<details class="proto" open>
+  <summary>Controles del prototipo (no forman parte del diseño)</summary>
+  <div class="proto__body">
+    <label>Tema
+      <select id="proto-theme">
+        <option value="">El del sistema</option>
+        <option value="light">Claro</option>
+        <option value="dark">Oscuro</option>
+      </select>
+    </label>
+    <label><input type="checkbox" id="proto-published" checked> Paciente publicado</label>
+    <button class="btn btn--ghost btn--sm" type="button" id="proto-empty">Ver sin preguntas</button>
+    <button class="btn btn--ghost btn--sm" type="button" id="proto-reset">Volver a las preguntas de ejemplo</button>
+  </div>
+</details>
+
+<header class="app-header">
+  <a class="app-header__logo" href="#" aria-label="Pacientes Virtuales">
+    <span class="app-header__logo-main">Pacientes</span>
+    <span class="app-header__logo-accent">Virtuales</span>
+  </a>
+</header>
+
+<main class="teacher-quiz" id="main">
+
+  <a class="form-back" href="#">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+    Mis pacientes
+  </a>
+
+  <div class="teacher-quiz__intro">
+    <p class="patient-form__kicker">Cuestionario</p>
+    <h1 class="teacher-quiz__title">Disnea al subir escaleras</h1>
+    <p class="teacher-quiz__patient">Rosa Prieto, 58 años · Cardiología</p>
+  </div>
+
+  <!-- Avisos: lo que se acaba de hacer (en el real, el flash del servidor) -->
+  <div id="flash"></div>
+
+  <!-- Aviso de paciente publicado (B-31) -->
+  <div class="alert alert--warning" role="status" id="published-warning">
+    <svg class="alert__icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+    <div class="alert__body">
+      <p class="alert__title">Este paciente está publicado</p>
+      <p>Si cambias o borras una pregunta, lo que respondieron los alumnos que ya lo hicieron puede dejar de cuadrar con ella. Su nota no cambia.</p>
+    </div>
+  </div>
+
+  <!-- Resumen de los ajustes -->
+  <section class="card card--relief quiz-settings" aria-labelledby="settings-label">
+    <div>
+      <h2 class="quiz-settings__label" id="settings-label">Cómo lo verá cada alumno</h2>
+      <p class="quiz-settings__text" id="settings-summary"></p>
+      <p class="quiz-settings__points" id="settings-points"></p>
+    </div>
+    <button class="btn btn--soft" type="button" id="open-settings">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>
+      Cambiar
+    </button>
+  </section>
+
+  <!-- Preguntas -->
+  <section class="quiz-list" aria-labelledby="list-title">
+    <div class="quiz-list__head">
+      <h2 class="quiz-list__title" id="list-title">Preguntas</h2>
+      <p class="quiz-list__count" id="list-count"></p>
+    </div>
+
+    <ol class="quiz-list__items" id="questions"></ol>
+
+    <div class="quiz-empty" id="empty" hidden>
+      <p>Todavía no hay preguntas. Hace falta al menos una para poder publicar el paciente.</p>
+    </div>
+
+    <button class="btn btn--primary btn--lg quiz-list__add" type="button" id="add-question">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+      <span id="add-label">Añadir pregunta</span>
+    </button>
+  </section>
+</main>
+
+<!-- ======================================================================
+     Ventana de ajustes
+     ====================================================================== -->
+<dialog class="dialog settings-dialog" id="settings-dialog" aria-labelledby="settings-dialog-title">
+  <h2 class="dialog__title" id="settings-dialog-title">Cómo lo verá cada alumno</h2>
+  <form class="dialog__body" id="settings-form" novalidate>
+    <!-- B-30: un solo intento. El servidor aún lo exige: va oculto -->
+    <input type="hidden" name="max_attempts" value="1">
+
+    <fieldset class="form-choice settings-dialog__group">
+      <legend class="field__label">¿Qué preguntas responde?</legend>
+      <div class="form-choice__options">
+        <label class="form-choice__option">
+          <input type="radio" name="randomize_questions" value="0">
+          <span class="form-choice__label">Todas</span>
+          <span class="form-choice__text">Cada alumno responde todas las preguntas.</span>
+        </label>
+        <label class="form-choice__option">
+          <input type="radio" name="randomize_questions" value="1">
+          <span class="form-choice__label">Unas cuantas, al azar</span>
+          <span class="form-choice__text">Cada alumno recibe un número de preguntas elegidas al azar.</span>
+        </label>
+      </div>
+    </fieldset>
+
+    <div class="field" id="count-field">
+      <label class="field__label" for="questions_per_test">¿Cuántas recibe cada alumno?</label>
+      <div class="settings-dialog__count">
+        <input class="input" type="number" id="questions_per_test" name="questions_per_test" min="1" inputmode="numeric" aria-describedby="count-hint">
+        <span id="count-of"></span>
+      </div>
+      <p class="field__hint" id="count-hint">Las que marques como "Siempre sale" entran siempre; el resto se sortea.</p>
+    </div>
+
+    <fieldset class="form-choice settings-dialog__group">
+      <legend class="field__label">¿En qué orden?</legend>
+      <div class="form-choice__options">
+        <label class="form-choice__option">
+          <input type="radio" name="randomize_order" value="0">
+          <span class="form-choice__label">En este orden</span>
+          <span class="form-choice__text">Como aparecen en la lista.</span>
+        </label>
+        <label class="form-choice__option">
+          <input type="radio" name="randomize_order" value="1">
+          <span class="form-choice__label">Mezcladas</span>
+          <span class="form-choice__text">Cada alumno las ve en un orden distinto.</span>
+        </label>
+      </div>
+    </fieldset>
+
+    <p class="settings-dialog__preview" id="settings-preview" aria-live="polite"></p>
+    <p class="field__error" id="settings-error" hidden>
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+      <span id="settings-error-text"></span>
+    </p>
+  </form>
+  <div class="dialog__actions">
+    <button class="btn btn--ghost" type="button" id="settings-cancel">Cancelar</button>
+    <button class="btn btn--primary" type="submit" form="settings-form">Guardar</button>
+  </div>
+</dialog>
+
+<!-- Confirmar borrado -->
+<dialog class="dialog" id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-text">
+  <h2 class="dialog__title" id="delete-title">¿Eliminar la pregunta?</h2>
+  <p class="dialog__text" id="delete-text"></p>
+  <div class="dialog__actions">
+    <button class="btn btn--ghost" type="button" id="delete-cancel">Cancelar</button>
+    <button class="btn btn--danger" type="button" id="delete-confirm">Eliminar</button>
+  </div>
+</dialog>
+
+<!-- ======================================================================
+     Plantillas
+     ====================================================================== -->
+<template id="tpl-form">
+  <form class="question-form" novalidate>
+    <h3 class="question-form__title" tabindex="-1" data-form-title></h3>
+
+    <div class="alert alert--danger" role="alert" data-form-errors hidden>
+      <svg class="alert__icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>
+      <div class="alert__body">
+        <p class="alert__title">Falta algo para guardar</p>
+        <ul data-form-error-list></ul>
+      </div>
+    </div>
+
+    <fieldset class="form-choice">
+      <legend class="field__label">Tipo de pregunta</legend>
+      <div class="form-choice__options">
+        <label class="form-choice__option">
+          <input type="radio" name="question_type" value="MULTIPLE_CHOICE">
+          <span class="form-choice__label">Opción múltiple</span>
+          <span class="form-choice__text">De 2 a 6 opciones, una correcta.</span>
+        </label>
+        <label class="form-choice__option">
+          <input type="radio" name="question_type" value="TRUE_FALSE">
+          <span class="form-choice__label">Verdadero o falso</span>
+          <span class="form-choice__text">Una afirmación que es cierta o no.</span>
+        </label>
+        <label class="form-choice__option">
+          <input type="radio" name="question_type" value="OPEN_ENDED">
+          <span class="form-choice__label">Abierta</span>
+          <span class="form-choice__text">El alumno escribe. La corriges tú.</span>
+        </label>
+      </div>
+    </fieldset>
+
+    <div class="field">
+      <label class="field__label" data-for="text">Enunciado<span class="field__required" aria-hidden="true">*</span></label>
+      <textarea class="textarea" name="question_text" rows="3" maxlength="1000" required data-id="text"></textarea>
+    </div>
+
+    <!-- Opción múltiple -->
+    <fieldset class="option-list" data-when="MULTIPLE_CHOICE">
+      <legend class="field__label">Opciones <span class="field__optional">(marca la correcta)</span></legend>
+      <ol class="option-list__items" data-options></ol>
+      <button class="btn btn--ghost btn--sm form-list__add" type="button" data-add-option>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+        Añadir opción
+      </button>
+    </fieldset>
+
+    <!-- Verdadero o falso -->
+    <fieldset class="form-choice" data-when="TRUE_FALSE">
+      <legend class="field__label">¿Cuál es la correcta?</legend>
+      <div class="form-choice__options">
+        <label class="form-choice__option">
+          <input type="radio" name="tf_answer" value="true">
+          <span class="form-choice__label">Verdadero</span>
+        </label>
+        <label class="form-choice__option">
+          <input type="radio" name="tf_answer" value="false">
+          <span class="form-choice__label">Falso</span>
+        </label>
+      </div>
+    </fieldset>
+
+    <p class="question__note" data-when="OPEN_ENDED">No tiene respuesta correcta: la corregirás tú al revisar las respuestas de cada alumno.</p>
+
+    <!-- Solo si se sortean las preguntas -->
+    <label class="check" data-when-random>
+      <input type="checkbox" name="is_required" value="1">
+      <span><strong>Siempre sale.</strong> Entra en el cuestionario de todos los alumnos, aunque las demás se sorteen.</span>
+    </label>
+
+    <details class="question-form__fold" data-when="MULTIPLE_CHOICE TRUE_FALSE">
+      <summary>
+        <span>Explicación para el alumno <span class="field__optional">(opcional)</span></span>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+      </summary>
+      <div class="question-form__fold-body">
+        <p class="field__hint">El alumno la verá junto a su nota, en un recuadro debajo de la pregunta.</p>
+        <div class="field">
+          <label class="field__label" data-for="ok">Si acierta</label>
+          <textarea class="textarea" name="feedback_correct" rows="2" maxlength="1000" data-id="ok"></textarea>
+        </div>
+        <div class="field">
+          <label class="field__label" data-for="ko">Si falla</label>
+          <textarea class="textarea" name="feedback_incorrect" rows="2" maxlength="1000" data-id="ko"></textarea>
+        </div>
+      </div>
+    </details>
+
+    <div class="question-form__actions">
+      <button class="btn btn--ghost" type="button" data-cancel>Cancelar</button>
+      <button class="btn btn--primary" type="submit">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg>
+        Guardar pregunta
+      </button>
+    </div>
+  </form>
+</template>
+
+<template id="tpl-option">
+  <li class="option-row">
+    <label class="option-row__correct">
+      <input type="radio" name="correct_option">
+      <span class="option-row__correct-text">Correcta</span>
+    </label>
+    <input class="input" type="text" name="options[]" maxlength="500">
+    <button class="btn btn--ghost btn--icon" type="button" data-remove-option>
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+    </button>
+  </li>
+</template>
+
+<!-- GSAP del proyecto, como global (igual que en la aplicación) -->
+<script src="../pvirtuales/server/public/js/vendor/gsap.min.js"></script>
+<script type="module">
+  /* --- Datos de ejemplo -------------------------------------------------- */
+
+  const SAMPLE = [
+    { type: 'MULTIPLE_CHOICE', text: '¿Cuál es el diagnóstico más probable?', options: ['Asma', 'Insuficiencia cardíaca', 'EPOC', 'Crisis de ansiedad'], correct: 'Insuficiencia cardíaca', ok: 'Bien: disnea de esfuerzo, edemas y furosemida apuntan al corazón.', ko: 'Repasa la medicación que toma y cuándo aparece la falta de aire.', required: false },
+    { type: 'TRUE_FALSE', text: 'La paciente toma furosemida.', correct: 'true', ok: '', ko: 'Lo dijo al preguntarle por su medicación.', required: true },
+    { type: 'MULTIPLE_CHOICE', text: '¿Qué prueba pedirías primero?', options: ['Ecocardiograma', 'Espirometría', 'TAC torácico'], correct: 'Ecocardiograma', ok: '', ko: '', required: false },
+    { type: 'OPEN_ENDED', text: '¿Qué síntoma ocultaba la paciente y cómo lo descubriste?', required: true },
+    { type: 'TRUE_FALSE', text: 'La falta de aire aparece también en reposo.', correct: 'false', ok: '', ko: '', required: false },
+    { type: 'OPEN_ENDED', text: 'Resume la anamnesis en tres líneas.', required: false },
+  ];
+
+  const state = {
+    questions: structuredClone(SAMPLE),
+    random: true,
+    perTest: 4,
+    order: true,
+  };
+
+  const TYPE_LABEL = { MULTIPLE_CHOICE: 'Opción múltiple', TRUE_FALSE: 'Verdadero o falso', OPEN_ENDED: 'Abierta' };
+  const ICON_CHECK = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>';
+  const ICON_PENCIL = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>';
+  const ICON_TRASH = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>';
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const el = (tag, className, text) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  };
+
+  const list = $('#questions');
+  let editing = null; // índice que se edita, 'new' o null
+  let uid = 0;
+
+  /* --- Movimiento (GSAP) -------------------------------------------------
+     Tres piezas, todas con transform, opacity y height:
+       morph()     cambia lo que hay dentro de una caja: lo que se va se
+                   desvanece, la caja pasa con suavidad a su nueva altura y
+                   lo que llega aparece subiendo un poco
+       grow()      un elemento nuevo crece desde cero (con su margen)
+       collapse()  un elemento se encoge hasta cero antes de quitarlo
+     Con "reducir movimiento", gsap.matchMedia() lo desactiva: los cambios
+     son instantáneos. Si se pide otro cambio a mitad de una animación, la
+     anterior se termina de golpe primero (nunca quedan a medias). */
+
+  const DURATION = 0.32;
+  const FAST = 0.14;
+  const EASE = 'power2.out';
+  let motion = true;
+  // Las dos condiciones: GSAP solo llama cuando alguna se cumple
+  gsap.matchMedia().add({ full: '(prefers-reduced-motion: no-preference)', reduced: '(prefers-reduced-motion: reduce)' }, (context) => {
+    motion = context.conditions.full;
+  });
+
+  // Durante el cambio de altura se recorta lo que sobresale, pero con
+  // margen: así no se cortan los cantos y sombras con relieve
+  const CLIP = { overflow: 'clip', overflowClipMargin: '0.75rem' };
+  const unclip = (node) => ['height', 'overflow', 'overflow-clip-margin'].forEach((p) => node.style.removeProperty(p));
+
+  function finish(box) {
+    // Un fundido pendiente lanza al terminar el cambio de altura: por eso
+    // se repite hasta que no quede nada
+    for (let i = 0; i < 3 && box._anim; i++) {
+      const anim = box._anim;
+      box._anim = null;
+      anim.progress(1);
+    }
+  }
+
+  function morph(box, change, { out = [], incoming = () => [] } = {}) {
+    finish(box);
+    out = out.filter((node) => node && !node.hidden);
+    if (!motion) {
+      change();
+      return;
+    }
+    const run = () => {
+      const from = box.offsetHeight;
+      change();
+      const to = box.offsetHeight;
+      const items = incoming().filter((node) => node && !node.hidden);
+      const tl = gsap.timeline({
+        onComplete: () => {
+          unclip(box);
+          if (box._anim === tl) box._anim = null;
+        },
+      });
+      if (from !== to) tl.fromTo(box, { height: from, ...CLIP }, { height: to, duration: DURATION, ease: EASE }, 0);
+      if (items.length) tl.from(items, { opacity: 0, y: 10, duration: DURATION, ease: EASE, stagger: 0.04, clearProps: 'opacity,transform' }, 0.05);
+      box._anim = tl;
+    };
+    if (out.length) {
+      box._anim = gsap.to(out, {
+        opacity: 0,
+        duration: FAST,
+        ease: 'power1.in',
+        onComplete: () => {
+          gsap.set(out, { clearProps: 'opacity' });
+          run();
+        },
+      });
+    } else {
+      run();
+    }
+  }
+
+  function grow(node) {
+    if (!motion) return;
+    gsap.from(node, {
+      height: 0, marginTop: 0, paddingTop: 0, paddingBottom: 0, opacity: 0, ...CLIP,
+      duration: DURATION, ease: EASE,
+      clearProps: 'height,marginTop,paddingTop,paddingBottom,opacity,overflow,overflowClipMargin',
+    });
+  }
+
+  function collapse(node, done) {
+    if (!motion) {
+      done();
+      return;
+    }
+    // El hueco que deja: el margen propio o, si es el primero, el del siguiente
+    const gapOwner = node.previousElementSibling ? node : node.nextElementSibling;
+    const tl = gsap.timeline({
+      onComplete: () => {
+        if (gapOwner && gapOwner !== node) gsap.set(gapOwner, { clearProps: 'marginTop' });
+        done();
+      },
+    });
+    tl.to(node, { height: 0, paddingTop: 0, paddingBottom: 0, opacity: 0, overflow: 'hidden', duration: DURATION, ease: 'power2.inOut' }, 0);
+    if (gapOwner) tl.to(gapOwner, { marginTop: 0, duration: DURATION, ease: 'power2.inOut' }, 0);
+  }
+
+  // Un texto que cambia: aparece con un fundido
+  function refresh(nodes) {
+    if (motion) gsap.from(nodes, { opacity: 0, duration: DURATION, ease: EASE, clearProps: 'opacity' });
+  }
+
+  /* --- Frases ------------------------------------------------------------ */
+
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+  function describe({ random, perTest, order }, questions) {
+    const total = questions.length;
+    const required = questions.filter((q) => q.required).length;
+    const orderText = order ? 'en orden mezclado' : 'en el orden de la lista';
+    if (!total) return 'Todavía no hay preguntas.';
+    if (!random || !perTest) return `Cada alumno responde ${total === 1 ? 'la única pregunta' : `las ${total} preguntas`}, ${orderText}.`;
+    let text = `Cada alumno responde ${perTest} de las ${total} preguntas, elegidas al azar`;
+    if (required > 0) {
+      const rest = perTest - required;
+      text += required === perTest
+        ? ` (son las ${required} que siempre salen)`
+        : ` (${required === 1 ? 'la que siempre sale' : `las ${required} que siempre salen`} y ${rest} más)`;
+    }
+    return `${text}, ${orderText}.`;
+  }
+
+  function points(config, questions) {
+    const shown = config.random && config.perTest ? config.perTest : questions.length;
+    if (!shown) return '';
+    const value = Math.round((10 / shown) * 100) / 100;
+    return `Todas valen lo mismo: ${String(value).replace('.', ',')} ${value === 1 ? 'punto' : 'puntos'} de 10 cada una.`;
+  }
+
+  // Las mismas comprobaciones que el servidor (Patient::validateRandomConfig),
+  // dichas sin tecnicismos
+  function checkConfig({ random, perTest }, questions) {
+    if (!random) return null;
+    const total = questions.length;
+    const required = questions.filter((q) => q.required).length;
+    if (!perTest || perTest < 1) return 'Indica cuántas preguntas recibe cada alumno.';
+    if (perTest > total) return `Solo hay ${plural(total, 'pregunta', 'preguntas')}: cada alumno no puede recibir ${perTest}.`;
+    if (required > perTest) return `Has marcado ${required} como "Siempre sale": cada alumno tiene que recibir al menos ${required}.`;
+    if (total - required <= perTest - required) return `Así no se sortea nada: todos recibirían las mismas ${perTest}. Baja el número o añade más preguntas.`;
+    return null;
+  }
+
+  /* --- Pintar ------------------------------------------------------------ */
+
+  function renderSummary() {
+    $('#settings-summary').textContent = describe(state, state.questions);
+    $('#settings-points').textContent = points(state, state.questions);
+    const n = state.questions.length;
+    $('#list-count').textContent = n ? plural(n, 'pregunta', 'preguntas') : '';
+    $('#add-label').textContent = n ? 'Añadir pregunta' : 'Añadir la primera pregunta';
+
+    const empty = $('#empty');
+    const showEmpty = n === 0 && editing !== 'new';
+    if (empty.hidden && showEmpty) { empty.hidden = false; refresh(empty); }
+    empty.hidden = !showEmpty;
+
+    const add = $('#add-question');
+    const showAdd = editing === null;
+    if (add.hidden && showAdd) { add.hidden = false; refresh(add); }
+    add.hidden = !showAdd;
+  }
+
+  function card(q, index) {
+    const article = el('article', 'card card--relief question');
+    article.setAttribute('aria-labelledby', `q${index}-text`);
+
+    const head = el('div', 'question__head');
+    head.append(el('span', 'question__number', `Pregunta ${index + 1}`));
+    head.append(el('span', 'badge', TYPE_LABEL[q.type]));
+    if (state.random && q.required) head.append(el('span', 'badge badge--action badge--dot', 'Siempre sale'));
+    article.append(head);
+
+    const text = el('p', 'question__text', q.text);
+    text.id = `q${index}-text`;
+    article.append(text);
+
+    const answers = q.type === 'MULTIPLE_CHOICE' ? q.options
+      : q.type === 'TRUE_FALSE' ? ['Verdadero', 'Falso'] : null;
+
+    if (answers) {
+      const ul = el('ul', 'question__options');
+      answers.forEach((option) => {
+        const value = q.type === 'TRUE_FALSE' ? (option === 'Verdadero' ? 'true' : 'false') : option;
+        const correct = value === q.correct;
+        const li = el('li', correct ? 'question__option--correct' : '');
+        if (correct) {
+          li.insertAdjacentHTML('beforeend', ICON_CHECK);
+        } else {
+          li.append(el('span', 'question__option-dot'));
+        }
+        li.append(el('span', '', option));
+        if (correct) li.append(el('span', 'sr-only', ' (correcta)'));
+        ul.append(li);
+      });
+      article.append(ul);
+      const extra = [q.ok && 'si acierta', q.ko && 'si falla'].filter(Boolean);
+      if (extra.length) article.append(el('p', 'question__note', `Con explicación ${extra.join(' y ')}.`));
+    } else {
+      article.append(el('p', 'question__note', 'Respuesta libre: la corriges tú.'));
+    }
+
+    const actions = el('div', 'question__actions');
+    const edit = el('button', 'btn btn--ghost');
+    edit.type = 'button';
+    edit.innerHTML = ICON_PENCIL;
+    edit.append(document.createTextNode('Editar'));
+    edit.append(el('span', 'sr-only', ` la pregunta ${index + 1}`));
+    edit.dataset.edit = '';
+    const del = el('button', 'btn btn--ghost');
+    del.type = 'button';
+    del.innerHTML = ICON_TRASH;
+    del.append(document.createTextNode('Eliminar'));
+    del.append(el('span', 'sr-only', ` la pregunta ${index + 1}`));
+    del.dataset.delete = '';
+    actions.append(edit, del);
+    article.append(actions);
+    return article;
+  }
+
+  // Un clic en una tarjeta: su posición se busca al pulsar, no al pintarla
+  list.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-edit], [data-delete]');
+    if (!button) return;
+    const index = [...list.children].indexOf(button.closest('li'));
+    if (button.matches('[data-edit]')) openForm(index);
+    else askDelete(index, button);
+  });
+
+  // Todo de nuevo, sin animación (al empezar y desde los controles)
+  function renderList() {
+    list.replaceChildren();
+    state.questions.forEach((q, index) => {
+      const li = el('li');
+      li.append(editing === index ? buildForm(q, index) : card(q, index));
+      list.append(li);
+    });
+    if (editing === 'new') {
+      const li = el('li');
+      li.append(buildForm(null, 'new'));
+      list.append(li);
+    }
+    renderSummary();
+  }
+
+  // Vuelve a pintar las tarjetas (números, insignias) sin tocar un formulario abierto
+  // Si el foco estaba en una tarjeta, vuelve al mismo botón de la nueva
+  function refreshCards() {
+    const active = document.activeElement;
+    const focusedLi = active?.closest('#questions > li');
+    const focusedKind = active?.matches('[data-edit]') ? '[data-edit]' : '[data-delete]';
+    [...list.children].forEach((li, index) => {
+      if (li.querySelector('.question-form') || !state.questions[index]) return;
+      li.replaceChildren(card(state.questions[index], index));
+      if (li === focusedLi) $(focusedKind, li).focus({ preventScroll: true });
+    });
+  }
+
+  /* --- Formulario de una pregunta ---------------------------------------- */
+
+  function addOption(container, value = '', checked = false) {
+    const row = $('#tpl-option').content.firstElementChild.cloneNode(true);
+    const input = $('input[type=text]', row);
+    input.value = value;
+    input.id = `opt-${++uid}`;
+    $('input[type=radio]', row).checked = checked;
+    container.append(row);
+    renumber(container);
+    return row;
+  }
+
+  function renumber(container) {
+    const rows = [...container.children];
+    rows.forEach((row, i) => {
+      const letter = String.fromCharCode(65 + i);
+      const input = $('input[type=text]', row);
+      input.placeholder = `Opción ${letter}`;
+      input.setAttribute('aria-label', `Opción ${letter}`);
+      $('input[type=radio]', row).setAttribute('aria-label', `Opción ${letter} es la correcta`);
+      $('.option-row__correct-text', row).setAttribute('aria-hidden', 'true');
+      const remove = $('[data-remove-option]', row);
+      remove.setAttribute('aria-label', `Quitar la opción ${letter}`);
+      remove.hidden = rows.length <= 2;
+    });
+    const add = container.closest('form').querySelector('[data-add-option]');
+    add.hidden = rows.length >= 6;
+  }
+
+  function setupFold(details) {
+    const body = $('.question-form__fold-body', details);
+    $('summary', details).addEventListener('click', (event) => {
+      if (!motion) return;
+      event.preventDefault();
+      gsap.killTweensOf(body);
+      const opening = !details.open || details._closing;
+      // Si se estaba cerrando, se vuelve a abrir desde donde iba
+      const start = details._closing ? body.offsetHeight : 0;
+      details._closing = false;
+      if (opening) {
+        details.open = true;
+        gsap.fromTo(body,
+          { height: start, opacity: start ? gsap.getProperty(body, 'opacity') : 0, overflow: 'hidden' },
+          { height: 'auto', opacity: 1, duration: DURATION, ease: EASE, clearProps: 'height,opacity,overflow' });
+      } else {
+        details._closing = true;
+        gsap.to(body, {
+          height: 0, opacity: 0, overflow: 'hidden', duration: 0.22, ease: 'power1.in',
+          onComplete: () => {
+            details._closing = false;
+            details.open = false;
+            gsap.set(body, { clearProps: 'height,opacity,overflow' });
+          },
+        });
+      }
+    });
+  }
+
+  function buildForm(q, index) {
+    const form = $('#tpl-form').content.firstElementChild.cloneNode(true);
+    const key = ++uid;
+    // ids únicos y etiquetas enlazadas
+    form.querySelectorAll('[data-id]').forEach((field) => { field.id = `f${key}-${field.dataset.id}`; });
+    form.querySelectorAll('[data-for]').forEach((label) => { label.htmlFor = `f${key}-${label.dataset.for}`; });
+    form.querySelectorAll('input[type=radio]').forEach((radio) => { radio.name = `${radio.name}-${key}`; });
+
+    const title = $('[data-form-title]', form);
+    title.textContent = q ? `Editar la pregunta ${index + 1}` : 'Nueva pregunta';
+    title.id = `f${key}-title`;
+    form.setAttribute('aria-labelledby', title.id);
+
+    const type = q?.type ?? 'MULTIPLE_CHOICE';
+    form.querySelector(`[name^=question_type][value=${type}]`).checked = true;
+    $('[name=question_text]', form).value = q?.text ?? '';
+    $('[name=feedback_correct]', form).value = q?.ok ?? '';
+    $('[name=feedback_incorrect]', form).value = q?.ko ?? '';
+    $('[name=is_required]', form).checked = !!q?.required;
+    if (q?.ok || q?.ko) $('details', form).open = true;
+    $('[data-when-random]', form).hidden = !state.random;
+    setupFold($('details', form));
+
+    const options = $('[data-options]', form);
+    const initial = q?.type === 'MULTIPLE_CHOICE' ? q.options : ['', ''];
+    initial.forEach((value) => addOption(options, value, q?.type === 'MULTIPLE_CHOICE' && value === q.correct));
+    if (q?.type === 'TRUE_FALSE') form.querySelector(`[name^=tf_answer][value=${q.correct}]`).checked = true;
+
+    // Cambiar de tipo: lo que sobra se desvanece, el formulario se ajusta
+    // y lo nuevo aparece
+    const showType = (animate) => {
+      const current = form.querySelector('[name^=question_type]:checked').value;
+      const blocks = [...form.querySelectorAll('[data-when]')];
+      const visible = blocks.filter((block) => block.dataset.when.split(' ').includes(current));
+      const change = () => blocks.forEach((block) => { block.hidden = !visible.includes(block); });
+      if (!animate) {
+        change();
+        return;
+      }
+      const appearing = visible.filter((block) => block.hidden);
+      morph(form, change, {
+        out: blocks.filter((block) => !visible.includes(block)),
+        incoming: () => appearing,
+      });
+    };
+    form.addEventListener('change', (event) => { if (event.target.name.startsWith('question_type')) showType(true); });
+    showType(false);
+
+    $('[data-add-option]', form).addEventListener('click', () => {
+      const row = addOption(options);
+      grow(row);
+      $('input[type=text]', row).focus();
+    });
+    options.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-remove-option]');
+      if (!button || button.closest('li')._leaving) return;
+      const row = button.closest('li');
+      row._leaving = true;
+      const neighbour = row.previousElementSibling ?? row.nextElementSibling;
+      // El foco no se pierde mientras la fila se va
+      $('input[type=text]', neighbour).focus();
+      collapse(row, () => {
+        row.remove();
+        renumber(options);
+      });
+    });
+
+    $('[data-cancel]', form).addEventListener('click', () => cancel(index));
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      save(form, index);
+    });
+    return form;
+  }
+
+  function save(form, index) {
+    const type = form.querySelector('[name^=question_type]:checked').value;
+    const text = $('[name=question_text]', form).value.trim();
+    const errors = [];
+    const data = { type, text, required: state.random && $('[name=is_required]', form).checked };
+
+    if (!text) errors.push(['Escribe el enunciado.', $('[name=question_text]', form)]);
+
+    if (type === 'MULTIPLE_CHOICE') {
+      const rows = [...$('[data-options]', form).children].filter((row) => !row._leaving);
+      const filled = rows.filter((row) => $('input[type=text]', row).value.trim());
+      data.options = filled.map((row) => $('input[type=text]', row).value.trim());
+      const correctRow = rows.find((row) => $('input[type=radio]', row).checked);
+      if (filled.length < 2) errors.push(['Escribe al menos dos opciones.', $('input[type=text]', rows.find((r) => !$('input[type=text]', r).value.trim()) ?? rows[0])]);
+      else if (!correctRow || !$('input[type=text]', correctRow).value.trim()) errors.push(['Marca cuál es la opción correcta.', $('input[type=radio]', rows[0])]);
+      else data.correct = $('input[type=text]', correctRow).value.trim();
+    }
+    if (type === 'TRUE_FALSE') {
+      const answer = form.querySelector('[name^=tf_answer]:checked');
+      if (!answer) errors.push(['Elige si la respuesta correcta es verdadero o falso.', form.querySelector('[name^=tf_answer]')]);
+      else data.correct = answer.value;
+    }
+    if (type !== 'OPEN_ENDED') {
+      data.ok = $('[name=feedback_correct]', form).value.trim();
+      data.ko = $('[name=feedback_incorrect]', form).value.trim();
+    }
+
+    const box = $('[data-form-errors]', form);
+    if (errors.length) {
+      const wasHidden = box.hidden;
+      morph(form, () => {
+        $('[data-form-error-list]', box).replaceChildren(...errors.map(([message, field]) => {
+          const li = el('li');
+          const link = el('a', '', message);
+          link.href = '#';
+          link.addEventListener('click', (event) => { event.preventDefault(); field.focus(); });
+          li.append(link);
+          return li;
+        }));
+        box.hidden = false;
+        box.tabIndex = -1;
+        box.focus();
+      }, { incoming: () => (wasHidden ? [box] : []) });
+      return;
+    }
+
+    if (index === 'new') state.questions.push(data);
+    else state.questions[index] = data;
+    showCard(index === 'new' ? state.questions.length - 1 : index, true);
+    flash(index === 'new' ? 'Pregunta añadida.' : 'Pregunta guardada.');
+  }
+
+  /* --- Abrir y cerrar el formulario en el sitio -------------------------- */
+
+  function focusTitle(form) {
+    form.scrollIntoView({ block: 'nearest', behavior: motion ? 'smooth' : 'auto' });
+    $('[data-form-title]', form).focus({ preventScroll: true });
+  }
+
+  function openForm(index) {
+    // Solo un formulario abierto a la vez
+    if (editing === 'new') cancel('new', false);
+    else if (editing !== null) showCard(editing, false);
+
+    editing = index;
+    if (index === 'new') {
+      const li = el('li');
+      const form = buildForm(null, 'new');
+      li.append(form);
+      list.append(li);
+      renderSummary();
+      grow(li);
+      focusTitle(form);
+      return;
+    }
+    const li = list.children[index];
+    const form = buildForm(state.questions[index], index);
+    renderSummary();
+    morph(li, () => {
+      li.replaceChildren(form);
+      focusTitle(form);
+    }, { out: [li.firstElementChild], incoming: () => [form] });
+  }
+
+  // El formulario vuelve a ser tarjeta (al guardar o cancelar)
+  function showCard(index, focus) {
+    editing = null;
+    const li = list.children[index];
+    const article = card(state.questions[index], index);
+    morph(li, () => {
+      li.replaceChildren(article);
+      if (focus) $('[data-edit]', article).focus({ preventScroll: true });
+    }, { out: [li.firstElementChild], incoming: () => [article] });
+    renderSummary();
+  }
+
+  function cancel(index, focus = true) {
+    if (index !== 'new') {
+      showCard(index, focus);
+      return;
+    }
+    editing = null;
+    const li = list.lastElementChild;
+    renderSummary();
+    if (focus) $('#add-question').focus({ preventScroll: true });
+    collapse(li, () => li.remove());
+  }
+
+  $('#add-question').addEventListener('click', () => openForm('new'));
+
+  /* --- Borrar ------------------------------------------------------------ */
+
+  const deleteDialog = $('#delete-dialog');
+  let pendingDelete = null;
+
+  function askDelete(index, button) {
+    pendingDelete = { index, button };
+    $('#delete-text').textContent = `"${state.questions[index].text}" desaparecerá del cuestionario. No se puede deshacer.`;
+    deleteDialog.showModal();
+  }
+
+  $('#delete-cancel').addEventListener('click', () => deleteDialog.close());
+  $('#delete-confirm').addEventListener('click', () => {
+    const { index } = pendingDelete;
+    pendingDelete = null;
+    deleteDialog.close();
+
+    const li = list.children[index];
+    state.questions.splice(index, 1);
+    if (typeof editing === 'number' && editing > index) editing -= 1;
+    // El foco pasa ya a la siguiente pregunta (o a "Añadir"): la que se va
+    // no puede quedárselo
+    const next = li.nextElementSibling ?? li.previousElementSibling;
+    (next?.querySelector('[data-edit], [data-form-title]') ?? $('#add-question')).focus({ preventScroll: true });
+    flash('Pregunta eliminada.');
+    collapse(li, () => {
+      li.remove();
+      refreshCards();
+      renderSummary();
+    });
+  });
+  deleteDialog.addEventListener('close', () => {
+    if (pendingDelete) pendingDelete.button.focus();
+    pendingDelete = null;
+  });
+
+  /* --- Ajustes ----------------------------------------------------------- */
+
+  const settingsDialog = $('#settings-dialog');
+  const settingsForm = $('#settings-form');
+  const perTestInput = $('#questions_per_test');
+
+  function readSettings() {
+    return {
+      random: settingsForm.querySelector('[name=randomize_questions]:checked').value === '1',
+      perTest: Number(perTestInput.value) || 0,
+      order: settingsForm.querySelector('[name=randomize_order]:checked').value === '1',
+    };
+  }
+
+  function updateSettingsPreview(animate = false) {
+    const config = readSettings();
+    const error = checkConfig(config, state.questions);
+    const preview = $('#settings-preview');
+    const errorBox = $('#settings-error');
+
+    $('#count-of').textContent = `de ${plural(state.questions.length, 'pregunta', 'preguntas')}`;
+    if (error) $('#settings-error-text').textContent = error;
+    else preview.textContent = describe(config, state.questions);
+    perTestInput.setAttribute('aria-invalid', String(!!error && config.random));
+    perTestInput.setAttribute('aria-describedby', error ? 'count-hint settings-error' : 'count-hint');
+
+    // Qué se ve: el número solo si se sortea; la frase o el aviso
+    const wanted = [[$('#count-field'), !config.random], [preview, !!error], [errorBox, !error]];
+    const changes = wanted.filter(([node, hidden]) => node.hidden !== hidden);
+    const apply = () => changes.forEach(([node, hidden]) => { node.hidden = hidden; });
+    if (animate && changes.length) {
+      morph(settingsForm, apply, {
+        out: changes.filter(([, hidden]) => hidden).map(([node]) => node),
+        incoming: () => changes.filter(([, hidden]) => !hidden).map(([node]) => node),
+      });
+    } else {
+      apply();
+    }
+    return error;
+  }
+
+  $('#open-settings').addEventListener('click', () => {
+    settingsForm.querySelector(`[name=randomize_questions][value="${state.random ? 1 : 0}"]`).checked = true;
+    settingsForm.querySelector(`[name=randomize_order][value="${state.order ? 1 : 0}"]`).checked = true;
+    perTestInput.value = state.perTest || '';
+    perTestInput.max = state.questions.length;
+    finish(settingsForm);
+    updateSettingsPreview();
+    settingsDialog.showModal();
+  });
+  settingsForm.addEventListener('input', () => updateSettingsPreview(true));
+  $('#settings-cancel').addEventListener('click', () => settingsDialog.close());
+  settingsDialog.addEventListener('close', () => $('#open-settings').focus());
+  settingsForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    finish(settingsForm);
+    if (updateSettingsPreview(true)) {
+      perTestInput.focus();
+      return;
+    }
+    const config = readSettings();
+    state.random = config.random;
+    state.order = config.order;
+    state.perTest = config.random ? config.perTest : state.perTest;
+    // Sin sorteo, "Siempre sale" no tiene sentido (el servidor lo borra)
+    if (!state.random) state.questions.forEach((q) => { q.required = false; });
+    settingsDialog.close();
+    renderSummary();
+    refresh([$('#settings-summary'), $('#settings-points')]);
+    refreshCards();
+    list.querySelectorAll('[data-when-random]').forEach((node) => { node.hidden = !state.random; });
+    flash('Ajustes guardados.');
+  });
+
+  /* --- Avisos ------------------------------------------------------------ */
+
+  function flash(message) {
+    const holder = $('#flash');
+    const box = el('div', 'alert alert--success');
+    box.setAttribute('role', 'status');
+    box.insertAdjacentHTML('beforeend', ICON_CHECK.replace('aria-hidden="true"', 'aria-hidden="true" class="alert__icon"'));
+    const body = el('div', 'alert__body');
+    body.append(el('p', '', message));
+    box.append(body);
+    morph(holder, () => holder.replaceChildren(box), { incoming: () => [box] });
+  }
+
+  /* --- Controles del prototipo ------------------------------------------- */
+
+  $('#proto-theme').addEventListener('change', (event) => {
+    if (event.target.value) document.documentElement.dataset.theme = event.target.value;
+    else delete document.documentElement.dataset.theme;
+  });
+  const syncPublished = () => { $('#published-warning').hidden = !$('#proto-published').checked; };
+  $('#proto-published').addEventListener('change', syncPublished);
+  syncPublished();
+  $('#proto-empty').addEventListener('click', () => { state.questions = []; editing = null; $('#flash').replaceChildren(); renderList(); });
+  $('#proto-reset').addEventListener('click', () => { state.questions = structuredClone(SAMPLE); state.random = true; state.perTest = 4; editing = null; $('#flash').replaceChildren(); renderList(); });
+
+  renderList();
+</script>
+</body>
+</html>

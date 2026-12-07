@@ -1,0 +1,124 @@
+/*
+|--------------------------------------------------------------------------
+| Transición entre pantallas — .page-transition
+|--------------------------------------------------------------------------
+|
+| La "lámina que sube y baja" (elegida el 22/10; borradores en
+| prototipos/). Desde el 30/11, en TODO cambio de página (Ismael).
+|
+|   1. Al salir: una lámina del color del fondo, con el canto del relieve,
+|      sube hasta arriba del todo, tapando también la cabecera. La página
+|      de antes se aleja y se oscurece. Cuando llega arriba, empieza la
+|      navegación.
+|      Arriba lleva el logotipo "Pacientes Virtuales" en el mismo sitio y
+|      tamaño que en la cabecera (.page-transition__bar copia su rejilla y
+|      su altura, sin la línea de debajo), así parece que el logotipo no se
+|      mueve; en el centro,
+|      el nombre de la página que se carga.
+|   2. Al llegar: la página nueva se pinta ya cubierta (clase .pt-arriving
+|      en <html>, puesta por el script del <head>) y, en cuanto está
+|      lista, la lámina baja acelerando y la descubre.
+|
+| Marcado en layouts/base.blade.php. Lógica en js/modules/page-transition.js.
+|
+| Va por encima de todo (--z-overlay), cabecera y menú móvil incluidos.
+|
+| Sin JavaScript o con "reducir movimiento" no existe: navegación normal.
+|
+*/
+
+@layer components {
+
+  .page-transition {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-overlay);
+  }
+
+  .page-transition.is-active,
+  .pt-arriving .page-transition {
+    display: block;
+  }
+
+  /* Red de seguridad: si el JS de la llegada fallara, la lámina no se
+     queda tapando la página para siempre */
+  .pt-arriving .page-transition {
+    animation: page-transition-failsafe 0s 4s forwards;
+  }
+
+  @keyframes page-transition-failsafe {
+    to { visibility: hidden; }
+  }
+
+  .page-transition__dim {
+    position: absolute;
+    inset: 0;
+    background-color: var(--surface-scrim);
+    opacity: 0;
+  }
+
+  .page-transition__card {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    /* La cabecera no tiene canto arriba y la lámina sí: la franja del
+       logotipo mide lo que el canto menos, así cae en el mismo píxel */
+    grid-template-rows: calc(var(--header-height) - var(--relief-width)) minmax(0, 1fr);
+    background-color: var(--surface-page);
+    border: var(--relief-width) solid var(--relief-edge);
+    border-bottom: 0;
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    transform: translateY(100%);
+    will-change: transform;
+  }
+
+  .pt-arriving .page-transition__card {
+    transform: none;
+  }
+
+  /* Franja de arriba: la misma rejilla y altura que la cabecera
+     (04-components/app-header.css), con su logotipo en el mismo sitio */
+  .page-transition__bar {
+    --logo-size:        2.25rem;
+    --logo-accent-size: 2.5rem;
+
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    padding-inline: var(--gutter);
+    /* Sin línea debajo (Ismael, 30/11), pero con su hueco: así el
+       logotipo sigue en el mismo píxel que el de la cabecera, que sí la tiene */
+    padding-bottom: var(--relief-width);
+  }
+
+  /* Nombre de la pantalla de destino, mientras carga */
+  .page-transition__title {
+    align-self: center;
+    justify-self: center;
+    padding: var(--gutter);
+    max-width: none;
+    font-family: var(--font-heading);
+    font-weight: var(--weight-heading);
+    font-size: var(--display-md);
+    line-height: var(--leading-tight);
+    text-align: center;
+    text-transform: uppercase;
+    color: var(--ink);
+  }
+
+  /* Fuera de la lámina (que es aria-hidden) para que el lector lo anuncie */
+  .page-transition__status {
+    position: fixed;
+    inset: auto 0 var(--space-xl);
+    z-index: var(--z-overlay);
+    max-width: none;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-text-bold);
+    letter-spacing: var(--tracking-caps);
+    text-align: center;
+    color: var(--ink-muted);
+    pointer-events: none;
+  }
+
+}

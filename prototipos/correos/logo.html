@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Logotipo para los correos</title>
+<!-- Solo sirve para sacar las imágenes del logotipo de los correos
+     (public/images/email/logo*.png) con las fuentes reales: escenario
+     email-logo de herramientas/pruebas-navegador. Mismas medidas que el
+     logotipo de la cabecera (04-components/app-header.css). -->
+<style>
+  @font-face { font-family: "Londrina Solid"; src: url("../../pvirtuales/server/public/fonts/LondrinaSolid-Black.woff2") format("woff2"); font-weight: 900; }
+  @font-face { font-family: "Fleur De Leah"; src: url("../../pvirtuales/server/public/fonts/FleurDeLeah-Regular.woff2") format("woff2"); }
+  body { margin: 0; padding: 20px; background: transparent; }
+  .logo { display: inline-grid; justify-items: center; line-height: 1; padding: 4px 6px 8px; }
+  .main { font-family: "Londrina Solid"; font-weight: 900; font-size: 36px; letter-spacing: 0.02em; text-transform: uppercase; }
+  .accent { margin-top: -0.36em; font-family: "Fleur De Leah"; font-size: 40px; }
+  .light .main { color: #191526; } .light .accent { color: #2b1eb5; }
+  .dark .main { color: #f7fafd; } .dark .accent { color: #8887f4; }
+</style>
+</head>
+<body>
+  <span class="logo light" id="light"><span class="main">Pacientes</span><span class="accent">Virtuales</span></span>
+  <span class="logo dark" id="dark"><span class="main">Pacientes</span><span class="accent">Virtuales</span></span>
+</body>
+</html>

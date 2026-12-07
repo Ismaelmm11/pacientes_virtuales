@@ -1,0 +1,152 @@
+/*
+|--------------------------------------------------------------------------
+| Tarjeta — .card
+|--------------------------------------------------------------------------
+|
+| Dos familias:
+|
+|   Neutra   .card / .card--raised
+|   Color    .card--rose / --lavender / --blue / --mint / --aqua / --cyan
+|
+| Y el relieve de la aplicación (canto y sombra dura), combinable con
+| cualquiera de las dos:  .card--relief
+|
+| Las de color son la pieza central del diseño de referencia. El relleno
+| identifica (una asignatura, un tipo de caso) y la tinta encima es
+| siempre la misma. Contraste mínimo verificado: 7.2:1.
+|
+| No anidar tarjetas dentro de tarjetas: si hace falta separar dentro,
+| usar .card__divider.
+|
+*/
+
+@layer components {
+
+  .card {
+    --card-bg:     var(--surface-card);
+    --card-ink:    var(--ink);
+    --card-border: var(--border-subtle);
+    --card-pad:    var(--space-md);
+
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+    padding: var(--card-pad);
+
+    color: var(--card-ink);
+    background-color: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius-lg);
+  }
+
+  .card--raised {
+    --card-border: transparent;
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* Doble clase: así gana el canto a los rellenos de color, que lo quitan */
+  .card.card--relief {
+    --card-border: var(--relief-edge);
+    border-width: var(--relief-width);
+    box-shadow: var(--relief-md);
+  }
+
+  /* --- Rellenos de color ------------------------------------------------- */
+
+  .card--rose,
+  .card--lavender,
+  .card--blue,
+  .card--mint,
+  .card--aqua,
+  .card--cyan {
+    --card-ink:    var(--fill-ink);
+    --card-border: transparent;
+  }
+
+  .card--rose     { --card-bg: var(--fill-rose); }
+  .card--lavender { --card-bg: var(--fill-lavender); }
+  .card--blue     { --card-bg: var(--fill-blue); }
+  .card--mint     { --card-bg: var(--fill-mint); }
+  .card--aqua     { --card-bg: var(--fill-aqua); }
+  .card--cyan     { --card-bg: var(--fill-cyan); }
+
+  /* --- Partes ------------------------------------------------------------ */
+
+  .card__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-xs);
+  }
+
+  .card__title {
+    font-family: var(--font-heading);
+    font-size: var(--text-xl);
+    font-weight: var(--weight-heading-soft);
+    line-height: var(--leading-snug);
+    color: inherit;
+  }
+
+  .card__meta {
+    font-size: var(--text-sm);
+    color: inherit;
+  }
+
+  .card__divider {
+    border: none;
+    border-top: 1px solid color-mix(in oklch, var(--card-ink) 14%, transparent);
+    margin-inline: calc(var(--card-pad) * -1);
+  }
+
+  .card__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-xs);
+    margin-top: auto;
+  }
+
+  /* --- Tarjeta enlace -----------------------------------------------------
+     Toda la tarjeta es clicable sin envolverla en <a>: el enlace del título
+     estira su área con ::after. Así el lector de pantalla anuncia un solo
+     enlace con un nombre claro. */
+
+  .card--link {
+    position: relative;
+    transition:
+      box-shadow var(--duration-fast) var(--ease-out-quart),
+      transform  var(--duration-fast) var(--ease-out-quart);
+  }
+
+  .card--link:hover {
+    box-shadow: var(--shadow-md);
+    transform: translateY(-2px);
+  }
+
+  .card__link {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .card__link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+
+  .card__link:focus-visible {
+    box-shadow: none;
+  }
+
+  .card--link:has(.card__link:focus-visible) {
+    box-shadow: var(--focus-ring);
+  }
+
+  /* Los botones dentro de una tarjeta enlace quedan por encima del ::after */
+  .card--link .btn {
+    position: relative;
+    z-index: 1;
+  }
+
+}

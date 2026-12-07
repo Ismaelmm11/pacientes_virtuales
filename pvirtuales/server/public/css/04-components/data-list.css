@@ -1,0 +1,137 @@
+/*
+|--------------------------------------------------------------------------
+| Listado de datos — .data-list
+|--------------------------------------------------------------------------
+|
+| Una tabla real que, cuando su contenedor se estrecha, se convierte en
+| una pila de tarjetas. Responde al ancho del CONTENEDOR (container query),
+| no al de la ventana: funciona igual dentro de un panel lateral que a
+| pantalla completa.
+|
+| Uso:
+|   <div class="data-list-wrap">
+|     <table class="data-list">
+|       <thead><tr><th scope="col">Alumno</th>…</tr></thead>
+|       <tbody>
+|         <tr><td data-label="Alumno">Lucía Pérez</td>…</tr>
+|       </tbody>
+|     </table>
+|   </div>
+|
+| data-label es OBLIGATORIO en cada celda: es la etiqueta en modo tarjeta.
+|
+| Nota de accesibilidad: cambiar el display de una tabla hace que algunos
+| navegadores (Safari) dejen de anunciarla como tabla. Si eso importa en
+| una pantalla concreta, añadir role="table", role="row" y role="cell".
+|
+*/
+
+@layer components {
+
+  .data-list-wrap {
+    container-type: inline-size;
+    container-name: data-list;
+  }
+
+  .data-list {
+    width: 100%;
+    font-size: var(--text-sm);
+  }
+
+  .data-list thead th {
+    background-color: var(--surface-sunken);
+    white-space: nowrap;
+  }
+
+  .data-list thead th:first-child { border-start-start-radius: var(--radius-md); }
+  .data-list thead th:last-child  { border-start-end-radius: var(--radius-md); }
+
+  .data-list tbody tr {
+    transition: background-color var(--duration-fast) var(--ease-out-quart);
+  }
+
+  .data-list tbody tr:hover {
+    background-color: var(--surface-sunken);
+  }
+
+  .data-list tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  /* Columna numérica: alineada a la derecha */
+  .data-list .is-numeric {
+    text-align: end;
+  }
+
+  /* --- Modo tarjeta ------------------------------------------------------ */
+
+  @container data-list (max-width: 40rem) {
+
+    /* La cabecera desaparece visualmente pero sigue para lectores */
+    .data-list thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .data-list,
+    .data-list tbody,
+    .data-list tr,
+    .data-list td {
+      display: block;
+    }
+
+    .data-list tbody {
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    .data-list tbody tr {
+      padding: var(--space-xs) var(--space-sm);
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+    }
+
+    .data-list tbody tr:hover {
+      background-color: var(--surface-card);
+    }
+
+    .data-list td {
+      display: grid;
+      /* minmax(0, …): sin él, un contenido que no se parte (una insignia
+         larga) ensancha la tarjeta y la saca de la pantalla */
+      grid-template-columns: minmax(6.5rem, 38%) minmax(0, 1fr);
+      align-items: center;
+      gap: var(--space-xs);
+      padding: 0.4rem 0;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .data-list tbody tr td:last-child {
+      border-bottom: none;
+    }
+
+    .data-list td::before {
+      content: attr(data-label);
+      font-size: var(--text-2xs);
+      font-weight: var(--weight-text-bold);
+      letter-spacing: var(--tracking-caps);
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .data-list .is-numeric {
+      text-align: start;
+    }
+
+    /* En tabla las insignias no se parten; en tarjeta estrecha sí pueden */
+    .data-list .badge {
+      white-space: normal;
+    }
+  }
+
+}

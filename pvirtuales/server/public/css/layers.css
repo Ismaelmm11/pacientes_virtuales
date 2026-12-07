@@ -1,0 +1,25 @@
+/*
+|--------------------------------------------------------------------------
+| Orden de capas — SimulAI
+|--------------------------------------------------------------------------
+|
+| Este fichero es lo ÚNICO que fija el orden de la cascada. Debe cargarse
+| el primero de todos en el <head>.
+|
+| Al declarar el orden aquí, los demás ficheros CSS pueden cargarse en
+| <link> separados y en paralelo: el navegador respeta este orden
+| independientemente de cuál termine de descargar antes.
+|
+| Regla: una capa posterior siempre gana a una anterior, sin importar la
+| especificidad del selector. Por eso NUNCA hace falta !important.
+|
+|   settings   → variables. No genera CSS.
+|   generic    → reset y @font-face.
+|   elements   → etiquetas HTML desnudas (h1, p, a, table…).
+|   components → componentes reutilizables (.btn, .card, .field…).
+|   pages      → lo irreductiblemente específico de una pantalla.
+|   utilities  → escapes puntuales de una sola propiedad.
+|
+*/
+
+@layer settings, generic, elements, components, pages, utilities;

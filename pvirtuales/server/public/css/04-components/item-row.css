@@ -1,0 +1,146 @@
+/*
+|--------------------------------------------------------------------------
+| Filas de una lista — .item-group, .item-list, .item-row y .empty-state
+|--------------------------------------------------------------------------
+|
+| Listas sencillas dentro de una asignatura (desplegable .subject):
+|
+|   .item-group     un grupo con su título (un paciente)
+|   .item-list      la lista (--card: en su propia tarjeta)
+|   .item-row       una fila: iniciales (__avatar) o una cifra (__score),
+|                   nombre (__name), datos (__meta) y un botón (__action)
+|   .empty-state    el aviso de lista vacía ("Todo al día"), con
+|                   __icon y __title
+|
+| Lo usan "Por corregir" y "Resultados".
+|
+*/
+
+@layer components {
+
+  /* --- Un paciente y sus alumnos ----------------------------------------- */
+
+  .item-group {
+    display: grid;
+    gap: var(--space-xs);
+    padding-block: var(--space-sm);
+  }
+
+  .item-group + .item-group {
+    border-top: var(--relief-width) dashed var(--border-subtle);
+  }
+
+  .item-group__title {
+    font-size: var(--text-lg);
+    font-weight: var(--weight-heading-soft);
+  }
+
+  .item-list {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Sin asignatura alrededor: en una tarjeta propia */
+  .item-list--card {
+    background-color: var(--surface-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+  }
+
+  .item-list--card .item-row {
+    padding-inline: var(--space-md);
+  }
+
+  .item-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-sm);
+    margin: 0;
+    padding: var(--space-xs) 0;
+  }
+
+  .item-row + .item-row {
+    margin-top: 0;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .item-row__avatar {
+    background-color: var(--surface-sunken);
+  }
+
+  /* La nota, en un círculo del tamaño de las iniciales */
+  .item-row__score {
+    display: grid;
+    place-items: center;
+    min-width: 2.75rem;
+    height: 2.75rem;
+    padding-inline: var(--space-3xs);
+    font-weight: var(--weight-text-bold);
+    background-color: var(--surface-sunken);
+    border-radius: var(--radius-full);
+  }
+
+  .item-row__text {
+    display: grid;
+    min-width: 0;
+  }
+
+  .item-row__name {
+    font-weight: var(--weight-text-medium);
+    overflow-wrap: anywhere;
+  }
+
+  .item-row__meta {
+    font-size: var(--text-sm);
+    color: var(--ink-muted);
+    overflow-wrap: anywhere;
+  }
+
+  @media (width < 30rem) {
+    .item-row {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .item-row__avatar {
+      display: none;
+    }
+
+    /* Corregidos: la nota se queda (es el dato principal) */
+    .item-row:has(.item-row__score) {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+  }
+
+  /* --- Todo al día ------------------------------------------------------- */
+
+  .empty-state {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-2xs);
+    padding: var(--space-xl) var(--space-md);
+    text-align: center;
+    color: var(--ink-muted);
+    border: 2px dashed var(--border-control);
+    border-radius: var(--radius-lg);
+  }
+
+  .empty-state p {
+    max-width: var(--measure);
+  }
+
+  .empty-state__icon {
+    width: 2.5rem;
+    height: 2.5rem;
+    color: var(--success);
+  }
+
+  .empty-state__title {
+    font-size: var(--text-lg);
+    font-weight: var(--weight-text-bold);
+    color: var(--ink);
+  }
+
+}

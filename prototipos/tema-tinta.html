@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo · Día y noche con tinta</title>
+
+<!-- Tema guardado antes de pintar (como el <head> de la aplicación) -->
+<script>
+  try {
+    const t = localStorage.getItem('proto-tema');
+    if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+  } catch (e) {}
+  document.documentElement.classList.add('js');
+</script>
+
+<!-- Tokens, fuentes y componentes REALES del proyecto -->
+<link rel="stylesheet" href="../pvirtuales/server/public/css/layers.css">
+<link rel="stylesheet" href="../pvirtuales/server/public/css/01-settings/tokens.css">
+<link rel="stylesheet" href="../pvirtuales/server/public/css/01-settings/illustration.css">
+<link rel="stylesheet" href="../pvirtuales/server/public/css/02-generic/fonts.css">
+<link rel="stylesheet" href="../pvirtuales/server/public/css/02-generic/reset.css">
+<link rel="stylesheet" href="../pvirtuales/server/public/css/03-elements/base.css">
+<link rel="stylesheet" href="../pvirtuales/server/public/css/04-components/button.css">
+<link rel="stylesheet" href="../pvirtuales/server/public/css/04-components/badge.css">
+<link rel="stylesheet" href="../pvirtuales/server/public/css/04-components/card.css">
+<link rel="stylesheet" href="../pvirtuales/server/public/css/04-components/app-header.css">
+<link rel="stylesheet" href="../pvirtuales/server/public/css/05-pages/teacher-dashboard.css">
+
+<style>
+  /* ========================================================================
+     Interruptor día / noche — pasará a 04-components/theme-switch.css
+     Basado en Órbita, Vol. 14 · B02, con los colores de la aplicación y su
+     relieve. Sin GSAP: transiciones CSS (con "reducir movimiento", el reset
+     las deja en 0 s y cambia al instante).
+     ======================================================================== */
+  @layer components {
+    .theme-switch {
+      --sky-day:    var(--p-azul-pastel);
+      --sky-night:  var(--p-azul-violaceo);
+      --sun:        var(--ilu-pop-ambar);
+      --moon:       var(--p-n-05);
+      --crater:     var(--p-azul-lavanda);
+      --ease:       cubic-bezier(0.65, 0, 0.35, 1);
+      --time:       0.6s;
+
+      position: relative;
+      flex-shrink: 0;
+      width: 4.25rem;
+      height: 2.25rem;
+      padding: 0;
+      overflow: hidden;
+      background-color: var(--sky-day);
+      border: var(--relief-width) solid var(--relief-edge);
+      border-radius: var(--radius-full);
+      box-shadow: var(--relief-sm);
+      cursor: pointer;
+      transition:
+        background-color var(--time) var(--ease),
+        translate var(--duration-instant) var(--ease-out-quart),
+        box-shadow var(--duration-instant) var(--ease-out-quart);
+    }
+
+    /* Se hunde al pulsarlo, como los botones */
+    .theme-switch:active {
+      translate: var(--relief-offset-sm) var(--relief-offset-sm);
+      box-shadow: none;
+    }
+
+    .theme-switch:focus-visible {
+      box-shadow: var(--relief-sm), var(--focus-ring);
+    }
+
+    .theme-switch[aria-checked="true"] {
+      background-color: var(--sky-night);
+    }
+
+    /* --- Sol que se vuelve luna --------------------------------------- */
+
+    .theme-switch__knob {
+      position: absolute;
+      top: 0.1875rem;
+      left: 0.1875rem;
+      width: 1.5rem;
+      height: 1.5rem;
+      background-color: var(--sun);
+      border-radius: 50%;
+      box-shadow: 0 0 10px color-mix(in oklch, var(--sun) 70%, transparent);
+      transition:
+        translate var(--time) var(--ease),
+        rotate var(--time) var(--ease),
+        background-color var(--time) var(--ease),
+        box-shadow var(--time) var(--ease);
+    }
+
+    .theme-switch[aria-checked="true"] .theme-switch__knob {
+      translate: 2rem 0;
+      rotate: 270deg;
+      background-color: var(--moon);
+      box-shadow: 0 0 10px color-mix(in oklch, var(--moon) 45%, transparent);
+    }
+
+    .theme-switch__crater {
+      position: absolute;
+      background-color: var(--crater);
+      border-radius: 50%;
+      opacity: 0;
+      transition: opacity 0.3s ease 0s;
+    }
+
+    .theme-switch__crater--1 { left: 0.3rem;  top: 0.35rem; width: 0.4rem;  height: 0.4rem; }
+    .theme-switch__crater--2 { left: 0.85rem; top: 0.85rem; width: 0.28rem; height: 0.28rem; }
+    .theme-switch__crater--3 { left: 0.35rem; top: 1rem;    width: 0.22rem; height: 0.22rem; }
+
+    .theme-switch[aria-checked="true"] .theme-switch__crater { opacity: 1; }
+    .theme-switch[aria-checked="true"] .theme-switch__crater--1 { transition-delay: 0.3s; }
+    .theme-switch[aria-checked="true"] .theme-switch__crater--2 { transition-delay: 0.38s; }
+    .theme-switch[aria-checked="true"] .theme-switch__crater--3 { transition-delay: 0.46s; }
+
+    /* --- Nubes de día ------------------------------------------------- */
+
+    .theme-switch__cloud {
+      position: absolute;
+      height: 0.5rem;
+      background-color: var(--p-n-00);
+      border-radius: var(--radius-full);
+      transition: translate var(--time) var(--ease);
+    }
+
+    .theme-switch__cloud--1 { left: 52%; top: 52%; width: 1.25rem; }
+    .theme-switch__cloud--2 { left: 66%; top: 26%; width: 0.95rem; transition-delay: 0.06s; }
+
+    .theme-switch[aria-checked="true"] .theme-switch__cloud { translate: 0 2rem; }
+
+    /* --- Estrellas de noche ------------------------------------------- */
+
+    .theme-switch__star {
+      position: absolute;
+      width: 0.18rem;
+      height: 0.18rem;
+      background-color: var(--p-n-00);
+      border-radius: 50%;
+      opacity: 0;
+      scale: 0;
+      transition:
+        opacity 0.4s cubic-bezier(0.34, 1.8, 0.64, 1),
+        scale 0.4s cubic-bezier(0.34, 1.8, 0.64, 1);
+    }
+
+    /* De noche, las estrellas a la izquierda (la luna se va a la derecha) */
+    .theme-switch__star--1 { left: 14%; top: 24%; }
+    .theme-switch__star--2 { left: 30%; top: 60%; }
+    .theme-switch__star--3 { left: 44%; top: 30%; }
+    .theme-switch__star--4 { left: 22%; top: 42%; }
+
+    .theme-switch[aria-checked="true"] .theme-switch__star { opacity: 1; scale: 1; }
+    .theme-switch[aria-checked="true"] .theme-switch__star--1 { transition-delay: 0.35s; }
+    .theme-switch[aria-checked="true"] .theme-switch__star--2 { transition-delay: 0.42s; }
+    .theme-switch[aria-checked="true"] .theme-switch__star--3 { transition-delay: 0.49s; }
+    .theme-switch[aria-checked="true"] .theme-switch__star--4 { transition-delay: 0.56s; }
+  }
+
+  /* ========================================================================
+     La tinta: transición de vista del navegador. La foto del tema nuevo se
+     descubre a través de la mancha (clip-path animado desde el JS)
+     ======================================================================== */
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+
+  ::view-transition-new(root) {
+    z-index: 2;
+  }
+
+  /* ========================================================================
+     Página de ejemplo y controles del prototipo
+     ======================================================================== */
+  .proto {
+    padding: var(--space-2xs) var(--gutter);
+    font-size: var(--text-xs);
+    background-color: var(--surface-sunken);
+    border-bottom: 2px dashed var(--border-control);
+  }
+  .proto__body { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-md); }
+  .proto label { display: inline-flex; align-items: center; gap: 0.4em; }
+
+  .demo { display: grid; gap: var(--space-lg); width: min(48rem, 100% - 2 * var(--gutter)); margin-inline: auto; padding-block: var(--space-2xl) var(--space-3xl); }
+  .demo h1 { font-size: var(--display-lg); text-align: center; text-transform: uppercase; }
+  .demo__text { max-width: var(--measure); margin-inline: auto; text-align: center; color: var(--ink-muted); }
+</style>
+</head>
+<body>
+
+<details class="proto" open>
+  <summary><strong>Controles del prototipo</strong> (no forman parte del diseño)</summary>
+  <div class="proto__body">
+    <span id="proto-state"></span>
+    <button class="btn btn--ghost btn--sm" type="button" id="proto-reset">Volver al tema del sistema</button>
+    <label><input type="checkbox" id="proto-slow"> Tinta rápida (0,9 s, la de antes)</label>
+  </div>
+</details>
+
+<header class="app-header">
+  <a class="app-header__logo" href="#">
+    <span class="app-header__logo-main">Pacientes</span>
+    <span class="app-header__logo-accent">Virtuales</span>
+  </a>
+  <div class="app-header__tools">
+    <button class="theme-switch" type="button" role="switch" aria-checked="false" aria-label="Modo oscuro" data-theme-switch>
+      <span class="theme-switch__star theme-switch__star--1" aria-hidden="true"></span>
+      <span class="theme-switch__star theme-switch__star--2" aria-hidden="true"></span>
+      <span class="theme-switch__star theme-switch__star--3" aria-hidden="true"></span>
+      <span class="theme-switch__star theme-switch__star--4" aria-hidden="true"></span>
+      <span class="theme-switch__cloud theme-switch__cloud--1" aria-hidden="true"></span>
+      <span class="theme-switch__cloud theme-switch__cloud--2" aria-hidden="true"></span>
+      <span class="theme-switch__knob" aria-hidden="true">
+        <span class="theme-switch__crater theme-switch__crater--1"></span>
+        <span class="theme-switch__crater theme-switch__crater--2"></span>
+        <span class="theme-switch__crater theme-switch__crater--3"></span>
+      </span>
+    </button>
+  </div>
+</header>
+
+<main class="demo">
+  <h1>Hola, Carlos</h1>
+  <p class="demo__text">Pulsa el interruptor de arriba a la derecha: el tema nuevo se extiende desde él como una mancha de tinta.</p>
+  <ul class="teacher-panel__grid">
+    <li><a class="teacher-access teacher-access--lavender" href="#"><span class="teacher-access__label">Pacientes</span></a></li>
+    <li><a class="teacher-access teacher-access--mint" href="#"><span class="teacher-access__label">Asignaturas</span></a></li>
+    <li><a class="teacher-access teacher-access--rose" href="#"><span class="teacher-access__label">Por corregir</span></a></li>
+    <li><a class="teacher-access teacher-access--blue" href="#"><span class="teacher-access__label">Resultados</span></a></li>
+  </ul>
+</main>
+
+<script type="module">
+  /* ======================================================================
+     Tema: día o noche. Sin elección guardada, el del sistema (y lo sigue
+     si cambia). Al pulsar, se guarda la elección.
+     Pasará a js/modules/theme.js
+     ====================================================================== */
+  const root = document.documentElement;
+  const KEY = 'proto-tema';
+  const system = matchMedia('(prefers-color-scheme: dark)');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const toggle = document.querySelector('[data-theme-switch]');
+
+  const saved = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
+  const isDark = () => (root.dataset.theme ? root.dataset.theme === 'dark' : system.matches);
+
+  function paint() {
+    toggle.setAttribute('aria-checked', String(isDark()));
+    document.getElementById('proto-state').textContent =
+      `Tema: ${isDark() ? 'noche' : 'día'} (${saved() ? 'elegido' : 'del sistema'})`;
+  }
+
+  system.addEventListener('change', paint);
+  paint();
+
+  /* ======================================================================
+     La tinta: una mancha de borde irregular que nace en el interruptor y
+     cubre la pantalla. Se anima el clip-path de la foto del tema nuevo
+     (View Transitions) con fotogramas path(): todos con los mismos puntos
+     para que el navegador pueda interpolar entre ellos.
+     ====================================================================== */
+  const TAU = Math.PI * 2;
+  const POINTS = 120;     // puntos del borde
+  const DROPS = 30;       // salpicaduras por delante del borde (más, Ismael 02/12)
+  const FRAMES = 28;
+
+  // Ruido suave en 1D, siempre el mismo para el mismo número (de Órbita)
+  const hash = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+  const noise = (x) => { const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f); return hash(i) * (1 - u) + hash(i + 1) * u; };
+  const round = (n) => Math.round(n * 10) / 10;
+
+  // Curva cerrada suave por los puntos (cuadráticas por los puntos medios)
+  function closedCurve(points) {
+    const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    let d = `M ${mid(points.at(-1), points[0]).map(round).join(' ')}`;
+    points.forEach((p, i) => {
+      const next = points[(i + 1) % points.length];
+      d += ` Q ${round(p[0])} ${round(p[1])} ${mid(p, next).map(round).join(' ')}`;
+    });
+    return d + ' Z';
+  }
+
+  // Una "onda" alrededor del círculo: suma de senos con fases y fuerzas al
+  // azar. Es periódica (no deja costura al dar la vuelta) y distinta en
+  // cada mancha
+  function wave(rand, from, to, strength) {
+    const parts = Array.from({ length: to - from + 1 }, (_, j) => ({
+      n: from + j, amp: rand() * strength / Math.sqrt(from + j), phase: rand() * TAU, drift: (rand() - 0.5) * 2,
+    }));
+    return (a, t = 0) => parts.reduce((sum, p) => sum + p.amp * Math.sin(p.n * a + p.phase + p.drift * t * 3), 0);
+  }
+
+  function inkFrames(cx, cy, seed) {
+    const w = innerWidth, h = innerHeight;
+    // Azar repetible para esta mancha
+    let state = seed;
+    const rand = () => { state = (state * 16807 + 11) % 2147483647; return state / 2147483647; };
+
+    // Lo bastante grande para cubrir la esquina más lejana con el borde metido
+    const far = Math.max(...[[0, 0], [w, 0], [0, h], [w, h]].map(([x, y]) => Math.hypot(x - cx, y - cy)));
+    // Al final los lóbulos se deshacen y el radio pasa de la esquina más lejana
+    const R = far * 1.15 + 40;
+
+    // Cada dirección crece a su ritmo: unas lenguas se adelantan y otras se
+    // quedan atrás, y al final todas cubren la pantalla
+    // Casi redonda (Ismael, 02/12: sin lenguas disparadas): ritmos y
+    // lóbulos suaves, y el borde ondulado
+    const speed = wave(rand, 2, 5, 0.25);
+    const lobes = wave(rand, 3, 8, 0.16);
+    const ripples = wave(rand, 10, 22, 1.6);
+
+    const drops = Array.from({ length: DROPS }, () => ({
+      angle: rand() * TAU,
+      start: 0.05 + rand() * 0.55,        // cuándo salpica
+      ahead: 18 + rand() * 85,            // píxeles por delante del borde
+      size: 4 + Math.pow(rand(), 2) * 22, // radio en píxeles
+    }));
+
+    // Arranca despacio (se ve la mancha formarse) y acelera hasta cubrirlo todo
+    const ease = (t) => 0.5 - Math.cos(Math.PI * t) / 2;
+    const radiusAt = (a, t) => {
+      const p = Math.min(1.2, Math.max(0.85, 1 + speed(a) * 0.5));
+      const grow = Math.pow(ease(t), p);
+      const shape = 1 + lobes(a, t) * (1 - t);
+      const edge = ripples(a, t) * 14 * Math.min(1, t * 5) * (1 - t * 0.5);
+      return Math.max(1, R * grow * shape + edge);
+    };
+
+    return Array.from({ length: FRAMES }, (_, f) => {
+      const t = f / (FRAMES - 1);
+      const edge = Array.from({ length: POINTS }, (_, i) => {
+        const a = (i / POINTS) * TAU;
+        const r = radiusAt(a, t);
+        return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+      });
+      let d = closedCurve(edge);
+
+      // Gotas: salpican por delante del borde, crecen un poco y el borde
+      // las alcanza y se las traga
+      drops.forEach((drop) => {
+        const life = Math.max(0, Math.min(1, (t - drop.start) * 6));
+        const r = drop.size * life + 0.1;
+        const dist = radiusAt(drop.angle, Math.min(1, drop.start + 0.08)) + drop.ahead;
+        const dx = cx + Math.cos(drop.angle) * dist, dy = cy + Math.sin(drop.angle) * dist;
+        const ring = Array.from({ length: 8 }, (_, j) => {
+          const a = (j / 8) * TAU;
+          const wobble = 1 + Math.sin(j * 2.3 + drop.angle * 5) * 0.18;
+          return [dx + Math.cos(a) * r * wobble, dy + Math.sin(a) * r * wobble];
+        });
+        d += ' ' + closedCurve(ring);
+      });
+      return { clipPath: `path('${d}')` };
+    });
+  }
+
+  function apply(dark) {
+    root.dataset.theme = dark ? 'dark' : 'light';
+    try { localStorage.setItem(KEY, root.dataset.theme); } catch {}
+    paint();
+  }
+
+  toggle.addEventListener('click', () => {
+    const dark = !isDark();
+    if (!document.startViewTransition || reduce.matches) {
+      apply(dark);
+      return;
+    }
+    const box = toggle.getBoundingClientRect();
+    const cx = box.left + box.width / 2, cy = box.top + box.height / 2;
+    const transition = document.startViewTransition(() => apply(dark));
+    transition.ready.then(() => {
+      root.animate(inkFrames(cx, cy, Math.floor(Math.random() * 2147483646) + 1), {
+        // 2,7 s: la velocidad que eligió Ismael (02/12)
+        duration: document.getElementById('proto-slow').checked ? 900 : 2700,
+        easing: 'linear',
+        pseudoElement: '::view-transition-new(root)',
+      });
+    });
+  });
+
+  document.getElementById('proto-reset').addEventListener('click', () => {
+    delete root.dataset.theme;
+    try { localStorage.removeItem(KEY); } catch {}
+    paint();
+  });
+</script>
+</body>
+</html>

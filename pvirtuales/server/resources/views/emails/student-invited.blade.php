@@ -1,50 +1,24 @@
-{{-- resources/views/emails/student-invited.blade.php --}}
-<x-emails.layouts.base>
+{{--
+| Alumno invitado (sin cuenta) — App\Mail\StudentInvited
+| Datos: $teacher, $asignatura, $token. Lleva a crear la cuenta; el enlace
+| caduca a las 24 horas (RegistrationController).
+--}}
+<x-mail.layout
+    title="Tu profesor te ha invitado a Pacientes Virtuales"
+    :preheader="'Crea tu cuenta para entrar en ' . $asignatura->name . '.'"
+>
+    <x-mail.title>Te han invitado</x-mail.title>
 
-    {{-- Saludo --}}
-    <div class="email-greeting">
-        ¡Hola! 👋
-    </div>
+    <x-mail.text>¡Hola!</x-mail.text>
+    <x-mail.text>{{ $teacher->full_name }} te ha invitado a su asignatura en Pacientes Virtuales, donde practicarás entrevistas clínicas con pacientes simulados. Para entrar, crea tu cuenta: es un momento.</x-mail.text>
 
-    <p class="email-intro">
-        El profesor <strong>{{ $teacher->full_name }}</strong> te ha inscrito en una asignatura 
-        en <strong>Pacientes Virtuales</strong>, una plataforma de simulación clínica. 
-        Para acceder necesitas crear tu cuenta — solo te llevará un momento.
-    </p>
+    <x-mail.subject :asignatura="$asignatura" :teacher="$teacher" />
 
-    {{-- Tarjeta con info de la asignatura --}}
-    <div class="email-info-card">
-        <div class="email-info-row">
-            <span class="email-info-label">📚 Asignatura</span>
-            <span class="email-info-value">{{ $asignatura->name }}</span>
-        </div>
-        <div class="email-info-row">
-            <span class="email-info-label">🏫 Institución</span>
-            <span class="email-info-value">{{ $asignatura->institution }}</span>
-        </div>
-        <div class="email-info-row">
-            <span class="email-info-label">🔖 Código</span>
-            <span class="email-info-value">{{ $asignatura->code }}</span>
-        </div>
-        <div class="email-info-row">
-            <span class="email-info-label">👨‍🏫 Profesor</span>
-            <span class="email-info-value">{{ $teacher->full_name }}</span>
-        </div>
-    </div>
+    <x-mail.button :href="route('register.form', $token)">Crear mi cuenta</x-mail.button>
 
-    {{-- Botón de registro --}}
-    <div class="email-btn-wrapper">
-        <a href="{{ route('register.form', $token) }}" class="email-btn">
-            Crear mi cuenta
-        </a>
-    </div>
+    <x-mail.text muted>El enlace es solo para ti y caduca en 24 horas. Si caduca, pide a tu profesor que te invite otra vez.</x-mail.text>
 
-    <div class="email-divider"></div>
-
-    {{-- Nota --}}
-    <div class="email-note">
-        ⚠️ Este enlace de registro es personal e intransferible. Si crees que has 
-        recibido este email por error, puedes ignorarlo sin ningún problema.
-    </div>
-
-</x-emails.layouts.base>
+    <x-slot:footer>
+        Recibes este correo porque {{ $teacher->full_name }} te ha invitado a {{ $asignatura->name }}. Si no lo esperabas, puedes ignorarlo: no se creará ninguna cuenta.
+    </x-slot:footer>
+</x-mail.layout>

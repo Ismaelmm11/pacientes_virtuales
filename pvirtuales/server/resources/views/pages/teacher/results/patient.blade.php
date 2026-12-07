@@ -1,549 +1,340 @@
+{{--
+|--------------------------------------------------------------------------
+| Resultados de un paciente — TeacherFollowupController@showPatientResults
+|--------------------------------------------------------------------------
+|
+| Plan aprobado por Ismael (30/11):
+|
+|   Arriba        migas, el caso, cuatro cifras (entregas, nota media,
+|                 aprobados, duración media) y Publicar / Despublicar
+|                 resultados, con confirmación. Publicar también CIERRA el
+|                 paciente (D-06) y el servidor no deja publicar con algo
+|                 por corregir: el botón lo avisa antes
+|   Pestañas      Notas (cada alumno con su nota y Revisar o Corregir) ·
+|                 Sin entregar · Estadísticas
+|   Estadísticas  distribución de notas, aciertos por pregunta, nota por
+|                 alumno, y mensajes y tiempo frente a nota. Propias, sin
+|                 librería (<x-chart.*>), con sus datos en tabla. Se ven
+|                 siempre, aunque no se haya publicado (B-44): la vista las
+|                 calcula con los intentos
+|
+| Datos: $patient, $attempts (enviados, con user y answers.question,
+| +duration_minutes, +student_messages), $studentsWithoutSubmission,
+| $enrolledCount, $submittedCount. Las medias, aprobados y gráficos se
+| calculan aquí (el servidor los da vacíos sin publicar).
+|
+| Comportamiento en js/pages/teacher-results.js; estilos en
+| 05-pages/teacher-results.css y 04-components/chart.css.
+|
+--}}
+@use('App\Models\Question')
+
+@php
+    $number = fn ($value) => rtrim(rtrim(number_format((float) $value, 2, ',', '.'), '0'), ',');
+    $count = fn (int $n, string $one, string $many) => $n . ' ' . ($n === 1 ? $one : $many);
+    $initials = fn (string $name) => collect(preg_split('/\s+/u', $name))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('');
+
+    $graded = $attempts->filter(fn ($attempt) => $attempt->final_score !== null)->values();
+    $pendingCount = $attempts->count() - $graded->count();
+    $average = $graded->isNotEmpty() ? $graded->avg(fn ($attempt) => (float) $attempt->final_score) : null;
+    $passed = $graded->filter(fn ($attempt) => (float) $attempt->final_score >= 5)->count();
+
+    // Duración media sin las consultas abiertas un día y enviadas otro
+    $durations = $attempts->pluck('duration_minutes')->filter(fn ($minutes) => $minutes !== null && $minutes <= 180);
+    $avgMinutes = $durations->isNotEmpty() ? (int) round($durations->avg()) : null;
+    $longOnes = $attempts->filter(fn ($attempt) => $attempt->duration_minutes !== null && $attempt->duration_minutes > 180)->count();
+
+    // --- Gráficos (B-44) ----------------------------------------------------
+
+    // Distribución de notas en cinco tramos
+    $bins = ['0 a 2' => 0, '2 a 4' => 0, '4 a 6' => 0, '6 a 8' => 0, '8 a 10' => 0];
+    foreach ($graded as $attempt) {
+        $score = (float) $attempt->final_score;
+        $key = array_keys($bins)[min(4, (int) floor($score / 2))];
+        $bins[$key]++;
+    }
+    // El valor, solo la cifra: con "alumnos" no cabría tras la barra
+    $distribution = collect($bins)->map(fn ($n, $label) => ['label' => $label, 'value' => $n, 'display' => (string) $n])->values()->all();
+
+    // Aciertos por pregunta: una respuesta por pregunta y alumno (la última,
+    // B-23); abiertas, acierto si pasa de la mitad de su nota y solo si ya
+    // está corregida
+    $byQuestion = [];
+    foreach ($attempts as $attempt) {
+        foreach ($attempt->answers->sortBy('id')->keyBy('question_id') as $answer) {
+            $question = $answer->question;
+            if (! $question) {
+                continue;
+            }
+            $open = $question->question_type === Question::TYPE_OPEN_ENDED;
+            if ($open && $answer->score === null) {
+                continue;
+            }
+            $right = $open
+                ? (float) $answer->score > ((float) ($question->points ?: 0)) / 2
+                : (bool) $answer->is_correct;
+            $byQuestion[$question->id] ??= ['question' => $question, 'answered' => 0, 'right' => 0];
+            $byQuestion[$question->id]['answered']++;
+            $byQuestion[$question->id]['right'] += $right ? 1 : 0;
+        }
+    }
+    $questionOrder = $patient->questions->sortBy('created_at')->pluck('id')->flip();
+    $hits = collect($byQuestion)
+        ->map(function ($row) use ($questionOrder, $number) {
+            $percent = $row['answered'] ? round($row['right'] / $row['answered'] * 100) : 0;
+            $position = ($questionOrder[$row['question']->id] ?? 98) + 1;
+            return [
+                'label'   => 'P' . $position . ' · ' . \Illuminate\Support\Str::limit($row['question']->question_text, 70),
+                'value'   => $percent,
+                'display' => $percent . ' %',
+            ];
+        })
+        ->sortBy('value')
+        ->values()
+        ->all();
+
+    // Nota por alumno, de mayor a menor
+    $byStudent = $graded
+        ->sortByDesc(fn ($attempt) => (float) $attempt->final_score)
+        ->map(fn ($attempt) => [
+            'label'   => $attempt->user?->full_name ?: 'Alumno',
+            'value'   => (float) $attempt->final_score,
+            'display' => $number($attempt->final_score),
+        ])->values()->all();
+
+    // Mensajes y tiempo frente a nota
+    $messagesPoints = $graded->map(fn ($attempt) => [
+        'x' => $attempt->student_messages, 'y' => (float) $attempt->final_score,
+        'label' => $attempt->user?->full_name ?: 'Alumno',
+        'xDisplay' => (string) $attempt->student_messages, 'yDisplay' => $number($attempt->final_score),
+    ])->values()->all();
+    $timePoints = $graded->filter(fn ($attempt) => $attempt->duration_minutes !== null && $attempt->duration_minutes <= 180)
+        ->map(fn ($attempt) => [
+            'x' => $attempt->duration_minutes, 'y' => (float) $attempt->final_score,
+            'label' => $attempt->user?->full_name ?: 'Alumno',
+            'xDisplay' => (string) $attempt->duration_minutes, 'yDisplay' => $number($attempt->final_score),
+        ])->values()->all();
+
+    $notes = $attempts->sortBy(fn ($attempt) => mb_strtolower($attempt->user?->last_name . ' ' . $attempt->user?->first_name))->values();
+    $missing = $studentsWithoutSubmission->sortBy(fn ($user) => mb_strtolower($user->last_name . ' ' . $user->first_name))->values();
+    $published = (bool) $patient->results_published;
+@endphp
+
 <x-layouts.app>
+    <x-slot:title>Resultados · {{ $patient->case_title }}</x-slot:title>
 
-    <x-slot name="title">Resultados — {{ $patient->case_title }}</x-slot>
+    <x-slot:styles>
+        <link rel="stylesheet" href="{{ versioned_asset('css/04-components/chart.css') }}">
+        <link rel="stylesheet" href="{{ versioned_asset('css/05-pages/teacher-results.css') }}">
+    </x-slot:styles>
 
-    <x-slot name="styles">
-        <link href="{{ asset('css/dashboard.css') }}" rel="stylesheet">
-        <link href="{{ asset('css/patients.css') }}" rel="stylesheet">
-        <link href="{{ asset('css/results-show.css') }}" rel="stylesheet">
-    </x-slot>
+    <div class="patient-results" data-patient-results>
 
-    <x-slot name="topbar">
-        <div class="topbar">
-            <div class="topbar-left">
-                <div class="topbar-title">{{ $patient->case_title }}</div>
-                <div class="topbar-subtitle">Resultados del examen</div>
-            </div>
-            <div class="topbar-right">
-                <a href="{{ route('teacher.results.index') }}" class="btn btn-ghost btn-sm">
-                    <i data-lucide="arrow-left"></i>
-                    Volver
-                </a>
+        <x-ui.breadcrumbs :items="[
+            ['label' => 'Mi panel', 'href' => route('teacher.dashboard')],
+            ['label' => 'Resultados', 'href' => route('teacher.results.index')],
+            ['label' => $patient->case_title],
+        ]" />
 
-                @if($patient->results_published)
-                    {{-- Resultados ya publicados: mostrar estado + botón de despublicar --}}
-                    <span class="badge badge-success">Resultados publicados</span>
-
-                    <form method="POST" action="{{ route('teacher.patients.unpublish-results', $patient) }}">
-                        @csrf
-                        <button type="submit" class="btn btn-danger btn-sm">
-                            <i data-lucide="eye-off"></i>
-                            Despublicar
-                        </button>
-                    </form>
-
-                @else
-                    {{-- Resultados no publicados: botón publicar (deshabilitado si hay pendientes) --}}
-                    @php $pendingCount = $attempts->whereNull('final_score')->count(); @endphp
-
-                    <form method="POST" action="{{ route('teacher.patients.publish-results', $patient) }}">
-                        @csrf
-                        <button type="submit" class="btn btn-primary btn-sm" {{ $pendingCount > 0 ? 'disabled' : '' }}
-                            title="{{ $pendingCount > 0 ? "Hay {$pendingCount} test(s) sin corregir" : 'Publicar resultados' }}">
-                            <i data-lucide="send"></i>
-                            Publicar resultados
-                        </button>
-                    </form>
-                @endif
-            </div>
-        </div>
-    </x-slot>
-
-    {{-- ===== TARJETAS DE STATS ===== --}}
-    <div class="stats-grid">
-
-        {{-- Círculo de progreso: entregas --}}
-        <div class="stat-card">
-            <div class="stat-card-icon-wrap">
-                <div class="progress-ring" style="--pct: {{ $deliveryRatio }}">
-                    <div class="progress-ring-inner"></div>
-                </div>
-            </div>
-            <div class="stat-card-info">
-                <div class="stat-card-value">{{ $submittedCount }} / {{ $enrolledCount }}</div>
-                <div class="stat-card-label">Alumnos entregados</div>
-            </div>
+        <div class="patient-results__intro">
+            <p class="patient-results__kicker">Resultados</p>
+            <h1 class="patient-results__title">{{ $patient->case_title }}</h1>
+            @if ($patient->subject)
+                <p class="patient-results__subject">{{ $patient->subject->name }}</p>
+            @endif
         </div>
 
-        {{-- Tiempo medio --}}
-        <div class="stat-card">
-            <div class="stat-card-icon secondary"><i data-lucide="clock"></i></div>
-            <div class="stat-card-info">
-                <div class="stat-card-value">{{ $avgDurationFormatted }}</div>
-                <div class="stat-card-label">Tiempo medio consulta</div>
+        {{-- Cuatro cifras --}}
+        <dl class="results-stats">
+            <div class="results-stat">
+                <dt>Entregas</dt>
+                <dd>{{ $submittedCount }}<span class="results-stat__of"> de {{ $enrolledCount }}</span></dd>
             </div>
-        </div>
-
-        {{-- Nota media --}}
-        <div class="stat-card">
-            <div class="stat-card-icon primary"><i data-lucide="bar-chart-2"></i></div>
-            <div class="stat-card-info">
-                <div class="stat-card-value">
-                    {{ $avgGrade !== null ? number_format($avgGrade, 2) . ' / 10' : '—' }}
-                </div>
-                <div class="stat-card-label">Nota media</div>
+            <div class="results-stat">
+                <dt>Nota media</dt>
+                <dd>{{ $average !== null ? $number($average) : '—' }}</dd>
             </div>
-        </div>
+            <div class="results-stat">
+                <dt>Aprobados</dt>
+                <dd>{{ $graded->isNotEmpty() ? $passed : '—' }}@if ($graded->isNotEmpty())<span class="results-stat__of"> de {{ $graded->count() }} {{ $graded->count() === 1 ? 'corregido' : 'corregidos' }}</span>@endif</dd>
+            </div>
+            <div class="results-stat">
+                <dt>Duración media</dt>
+                <dd>{{ $avgMinutes !== null ? $avgMinutes . ' min' : '—' }}</dd>
+            </div>
+        </dl>
 
-        {{-- Tasa de aprobados --}}
-        <div class="stat-card">
-            <div class="stat-card-icon success"><i data-lucide="check-circle"></i></div>
-            <div class="stat-card-info">
-                <div class="stat-card-value">
-                    @if($passCount !== null)
-                        {{ $passCount }} / {{ $attempts->whereNotNull('final_score')->count() }}
+        {{-- Publicar / despublicar --}}
+        <section class="publish-card card card--relief {{ $published ? 'publish-card--done' : '' }}" aria-labelledby="publish-title">
+            <div>
+                <h2 class="publish-card__title" id="publish-title">
+                    {{ $published ? 'Resultados publicados' : 'Resultados sin publicar' }}
+                </h2>
+                <p class="publish-card__text">
+                    @if ($published)
+                        Tus alumnos ven su nota. El paciente está cerrado: nadie más puede hacer la consulta.
+                    @elseif ($attempts->isEmpty())
+                        Todavía no ha entregado nadie.
+                    @elseif ($pendingCount > 0)
+                        {{ $pendingCount === 1 ? 'Queda 1 cuestionario' : "Quedan {$pendingCount} cuestionarios" }} por corregir antes de publicar.
                     @else
-                        —
+                        Todo está corregido. Al publicar, tus alumnos verán su nota.
                     @endif
-                </div>
-                <div class="stat-card-label">Aprobados</div>
+                </p>
             </div>
-        </div>
+            @if ($published)
+                <form method="POST" action="{{ route('teacher.patients.unpublish-results', $patient) }}" data-publish="unpublish" data-case-title="{{ $patient->case_title }}">
+                    @csrf
+                    <button class="btn btn--ghost" type="submit">Despublicar</button>
+                </form>
+            @elseif ($pendingCount > 0)
+                <a class="btn btn--primary" href="{{ route('teacher.consultations.index') }}">
+                    <x-ui.icon name="clipboard-check" />
+                    Ir a corregir
+                </a>
+            @elseif ($attempts->isNotEmpty())
+                <form method="POST" action="{{ route('teacher.patients.publish-results', $patient) }}" data-publish="publish" data-case-title="{{ $patient->case_title }}">
+                    @csrf
+                    <button class="btn btn--primary" type="submit">
+                        <x-ui.icon name="send" />
+                        Publicar resultados
+                    </button>
+                </form>
+            @endif
+        </section>
 
-    </div>
-
-    {{-- ===== TABS ===== --}}
-    <div class="filter-tabs" id="filterTabs" style="margin: 24px 0 0;">
-        <button class="filter-tab active" data-tab="submitted">
-            Entregados
-            <span class="filter-tab-count">{{ $attempts->count() }}</span>
-        </button>
-        <button class="filter-tab" data-tab="missing">
-            Sin entregar
-            <span class="filter-tab-count">{{ $studentsWithoutSubmission->count() }}</span>
-        </button>
-        {{-- Tab analíticas: solo visible cuando los resultados están publicados --}}
-        @if($patient->results_published)
-            <button class="filter-tab" data-tab="analytics">
-                Analíticas
-                <span class="filter-tab-count">6</span>
+        <div class="tabs tabs--three" role="tablist" aria-label="Resultados" data-tabs hidden>
+            <button class="tabs__tab" type="button" role="tab" id="tab-notas" aria-controls="notas" aria-selected="true" data-tab="notas">
+                <x-ui.icon name="clipboard-check" />
+                Notas <span class="tabs__count">{{ $attempts->count() }}</span>
             </button>
-        @endif
-    </div>
-
-    {{-- ===== TAB 1: ENTREGAS ===== --}}
-    <div id="tab-submitted" class="card mt-lg">
-        <div class="card-header">
-            <div class="card-header-title">
-                <i data-lucide="clipboard-check"></i>
-                Alumnos que han entregado
-            </div>
+            <button class="tabs__tab" type="button" role="tab" id="tab-sin-entregar" aria-controls="sin-entregar" aria-selected="false" tabindex="-1" data-tab="sin-entregar">
+                <x-ui.icon name="users" />
+                Sin entregar <span class="tabs__count">{{ $missing->count() }}</span>
+            </button>
+            <button class="tabs__tab" type="button" role="tab" id="tab-estadisticas" aria-controls="estadisticas" aria-selected="false" tabindex="-1" data-tab="estadisticas">
+                <x-ui.icon name="chart-column" />
+                Estadísticas
+            </button>
         </div>
 
-        @if($attempts->isEmpty())
-            <div class="empty-state">
-                <div class="empty-state-icon"><i data-lucide="inbox"></i></div>
-                <div class="empty-state-title">Sin entregas aún</div>
-                <div class="empty-state-text">Ningún alumno ha enviado el test todavía.</div>
-            </div>
-        @else
-            <div class="table-wrapper" style="border: none; border-radius: 0;">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Alumno</th>
-                            <th>Tiempo consulta</th>
-                            <th>Mensajes</th>
-                            <th>Estado</th>
-                            <th>Nota</th>
-                            <th class="actions">Acción</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($attempts as $attempt)
-                            <tr>
-                                <td>
-                                    <div class="patient-name">{{ $attempt->user?->full_name ?? '—' }}</div>
-                                    <div class="patient-desc">{{ $attempt->user?->email ?? '' }}</div>
-                                </td>
-                                <td class="text-sm text-muted">
-                                    {{ $attempt->duration_minutes !== null ? $attempt->duration_minutes . ' min' : '—' }}
-                                </td>
-                                <td class="text-sm">
-                                    {{ $attempt->student_messages }}
-                                </td>
-                                <td>
-                                    @if($attempt->final_score !== null)
-                                        <span class="badge badge-success">Corregido</span>
-                                    @else
-                                        <span class="badge badge-warning">Pdte. corrección</span>
-                                    @endif
-                                </td>
-                                <td>
-                                    {{-- El profesor ve la nota siempre que esté corregida, independientemente de si están
-                                    publicadas --}}
-                                    @if($attempt->final_score !== null)
-                                        @php $score = (float) $attempt->final_score; @endphp
-                                        <span class="badge {{ $score >= 5 ? 'badge-success' : 'badge-danger' }}">
-                                            {{ number_format($score, 2) }} / 10
-                                        </span>
-                                    @else
-                                        <span class="text-muted text-sm">—</span>
-                                    @endif
-                                </td>
+        <div class="patient-results__panels" data-panels>
 
-                                <td class="actions">
-                                    {{-- Enlace al detalle del intento (próximamente) --}}
-                                    <a href="{{ route('teacher.results.show', $attempt) }}" class="btn-action"
-                                        title="Ver consulta">
-                                        <i data-lucide="eye"></i>
-                                    </a>
-                                </td>
-                            </tr>
+            {{-- ============================ NOTAS ============================ --}}
+            <section class="patient-results__panel" id="notas" aria-labelledby="notas-title" data-panel="notas">
+                <h2 class="patient-results__heading tabs-panel__title" id="notas-title">Notas</h2>
+                @if ($notes->isEmpty())
+                    <div class="empty-state"><p>Todavía no ha entregado nadie.</p></div>
+                @else
+                    <ul class="item-list item-list--card">
+                        @foreach ($notes as $attempt)
+                            @php
+                                $name = $attempt->user?->full_name ?: 'Alumno';
+                                $done = $attempt->final_score !== null;
+                            @endphp
+                            <li class="item-row">
+                                <span class="item-row__score" aria-hidden="true">{{ $done ? $number($attempt->final_score) : '—' }}</span>
+                                <span class="item-row__text">
+                                    <span class="item-row__name">{{ $name }}</span>
+                                    <span class="item-row__meta">
+                                        <span class="sr-only">{{ $done ? 'Nota ' . $number($attempt->final_score) . ' de 10 · ' : 'Sin nota · ' }}</span>Entregado {{ $attempt->submitted_at?->locale('es')->diffForHumans() }}
+                                        · {{ $count($attempt->student_messages, 'mensaje', 'mensajes') }}
+                                    </span>
+                                </span>
+                                @unless ($done)
+                                    <span class="badge badge--tag badge--warning results-row__status"><span class="badge__text">Por corregir</span></span>
+                                @endunless
+                                <a class="btn {{ $done ? 'btn--ghost' : 'btn--primary' }} btn--sm item-row__action" href="{{ route('teacher.results.show', [$attempt, 'desde' => 'resultados']) }}" data-transition-title="{{ $done ? 'Revisar corrección' : 'Corregir' }}">
+                                    {{ $done ? 'Revisar' : 'Corregir' }}<span class="sr-only"> a {{ $name }}</span>
+                                </a>
+                            </li>
                         @endforeach
-                    </tbody>
-                </table>
-            </div>
-        @endif
-    </div>
+                    </ul>
+                @endif
+            </section>
 
-    {{-- ===== TAB 2: SIN ENTREGAR ===== --}}
-    <div id="tab-missing" class="card mt-lg" style="display: none;">
-        <div class="card-header">
-            <div class="card-header-title">
-                <i data-lucide="user-x"></i>
-                Alumnos sin entregar
-            </div>
-        </div>
-
-        @if($studentsWithoutSubmission->isEmpty())
-            <div class="empty-state">
-                <div class="empty-state-icon"><i data-lucide="check-circle"></i></div>
-                <div class="empty-state-title">Todos los alumnos han entregado</div>
-            </div>
-        @else
-            <div class="table-wrapper" style="border: none; border-radius: 0;">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Alumno</th>
-                            <th>Email</th>
-                            {{-- Solo cuando los resultados están publicados mostramos la nota implícita --}}
-                            @if($patient->results_published)
-                                <th>Nota</th>
-                            @endif
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($studentsWithoutSubmission as $student)
-                            <tr>
-                                <td>
-                                    <div class="patient-name">{{ $student->full_name }}</div>
-                                </td>
-                                <td class="text-sm text-muted">{{ $student->email }}</td>
-                                {{-- Nota implícita 0: visual, no hay intento en BD --}}
-                                @if($patient->results_published)
-                                    <td>
-                                        <span class="badge badge-danger">0 / 10</span>
-                                    </td>
-                                @endif
-                            </tr>
+            {{-- ========================= SIN ENTREGAR ========================= --}}
+            <section class="patient-results__panel" id="sin-entregar" aria-labelledby="sin-entregar-title" data-panel="sin-entregar">
+                <h2 class="patient-results__heading tabs-panel__title" id="sin-entregar-title">Sin entregar</h2>
+                @if ($missing->isEmpty())
+                    <div class="empty-state"><p>{{ $enrolledCount ? 'Han entregado todos los alumnos de la asignatura.' : 'La asignatura no tiene alumnos.' }}</p></div>
+                @else
+                    <ul class="item-list item-list--card">
+                        @foreach ($missing as $student)
+                            @php $name = trim($student->full_name) ?: $student->email; @endphp
+                            <li class="item-row">
+                                <span class="avatar avatar--sm avatar--round item-row__avatar" aria-hidden="true">{{ $initials($name) }}</span>
+                                <span class="item-row__text">
+                                    <span class="item-row__name">{{ $name }}</span>
+                                    <span class="item-row__meta">{{ $student->email }}</span>
+                                </span>
+                            </li>
                         @endforeach
-                    </tbody>
-                </table>
-            </div>
-        @endif
-    </div>
+                    </ul>
+                @endif
+            </section>
 
-    {{-- ===== TAB 3: ANALÍTICAS (solo cuando resultados publicados) ===== --}}
-    @if($patient->results_published)
-        <div id="tab-analytics" style="display: none;" class="card mt-lg">
+            {{-- ========================= ESTADÍSTICAS ========================= --}}
+            <section class="patient-results__panel" id="estadisticas" aria-labelledby="estadisticas-title" data-panel="estadisticas">
+                <h2 class="patient-results__heading tabs-panel__title" id="estadisticas-title">Estadísticas</h2>
+                <p class="patient-results__help">
+                    Con las notas ya corregidas ({{ $count($graded->count(), 'alumno', 'alumnos') }}).
+                    @unless ($published) Solo las ves tú: tus alumnos no ven nada hasta que publiques. @endunless
+                </p>
 
-            {{-- Botones para cambiar entre gráficas --}}
-            <div class="chart-nav">
-                <button class="chart-pill active">Notas por alumno</button>
-                <button class="chart-pill">Distribución</button>
-                <button class="chart-pill">Error por pregunta</button>
-                <button class="chart-pill">Tiempo</button>
-                <button class="chart-pill">Mensajes vs Nota</button>
-                <button class="chart-pill">Heatmap</button>
-            </div>
-
-            {{-- Título y descripción dinámica de la gráfica activa --}}
-            <div class="chart-meta">
-                <div class="chart-meta-title" id="chart-meta-title">Nota por alumno</div>
-                <div class="chart-meta-desc" id="chart-meta-desc">
-                    Nota final de cada alumno que entregó el examen. Verde ≥ 5, rojo &lt; 5.
+                <div class="results-charts">
+                    <x-chart.bars
+                        title="Distribución de notas"
+                        note="Cuántos alumnos sacaron una nota en cada tramo."
+                        :items="$graded->isNotEmpty() ? $distribution : []"
+                        :max="max(1, max(array_column($distribution, 'value')))"
+                        :columns="['Nota', 'Alumnos']"
+                    />
+                    <x-chart.bars
+                        title="Aciertos por pregunta"
+                        note="Porcentaje de alumnos que la acertaron, de peor a mejor. En las abiertas, más de la mitad de su nota."
+                        :items="$hits"
+                        :max="100"
+                        :columns="['Pregunta', 'Aciertos']"
+                    />
+                    <x-chart.bars
+                        class="results-charts__wide"
+                        title="Nota por alumno"
+                        note="De mayor a menor. La raya marca el aprobado."
+                        :items="$byStudent"
+                        :max="10"
+                        :reference="['value' => 5, 'label' => 'Aprobado (5)']"
+                        :columns="['Alumno', 'Nota']"
+                    />
+                    <x-chart.scatter
+                        title="Mensajes frente a nota"
+                        note="¿Sacó mejor nota quien preguntó más en la consulta?"
+                        :points="$messagesPoints"
+                        x-label="Mensajes"
+                        :x-max="max(4, collect($messagesPoints)->max('x') ?? 0)"
+                    />
+                    <x-chart.scatter
+                        title="Tiempo frente a nota"
+                        :note="'Minutos de consulta.' . ($longOnes ? ' No salen ' . $count($longOnes, 'consulta', 'consultas') . ' de más de 3 horas (abiertas un día y enviadas otro).' : '')"
+                        :points="$timePoints"
+                        x-label="Minutos"
+                        :x-max="max(4, collect($timePoints)->max('x') ?? 0)"
+                    />
                 </div>
-            </div>
-
-            {{-- Aquí se monta ApexCharts --}}
-            <div id="analytics-chart"></div>
-
+            </section>
         </div>
-    @endif
+    </div>
 
+    {{-- Confirmar publicar / despublicar: el JS pone el texto --}}
+    <x-ui.dialog id="publish-dialog" title="¿Publicar?" text=" " data-publish-dialog>
+        <x-slot:actions>
+            <button class="btn btn--ghost" type="button" data-dialog-cancel autofocus>Cancelar</button>
+            <button class="btn btn--primary" type="button" data-dialog-confirm>Publicar</button>
+        </x-slot:actions>
+    </x-ui.dialog>
 
-    <x-slot name="scripts">
-        {{-- ApexCharts: solo se carga en esta página --}}
-        <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
-
-        <script>
-            (function () {
-
-                // ── Switching de tabs ─────────────────────────────────────────
-                const tabs = document.querySelectorAll('.filter-tab');
-                const tabSub = document.getElementById('tab-submitted');
-                const tabMiss = document.getElementById('tab-missing');
-                const tabAnalytics = document.getElementById('tab-analytics');
-                let analyticsReady = false; // Flag para inicializar la gráfica solo la primera vez
-
-                tabs.forEach(function (tab) {
-                    tab.addEventListener('click', function () {
-                        // Actualizar clase activa
-                        tabs.forEach(function (t) { t.classList.remove('active'); });
-                        this.classList.add('active');
-
-                        // Ocultar todos los paneles
-                        tabSub.style.display = 'none';
-                        tabMiss.style.display = 'none';
-                        if (tabAnalytics) tabAnalytics.style.display = 'none';
-
-                        // Mostrar el panel correspondiente
-                        if (this.dataset.tab === 'submitted') {
-                            tabSub.style.display = '';
-                        } else if (this.dataset.tab === 'missing') {
-                            tabMiss.style.display = '';
-                        } else if (this.dataset.tab === 'analytics' && tabAnalytics) {
-                            tabAnalytics.style.display = '';
-                            // Renderizar solo la primera vez que se abre el tab
-                            if (!analyticsReady) {
-                                analyticsReady = true;
-                                renderChart(0);
-                            }
-                        }
-                    });
-                });
-
-                // ── Analíticas con ApexCharts ─────────────────────────────────
-                // Si el tab no existe (resultados no publicados) terminamos aquí
-                if (!tabAnalytics) return;
-
-                // Datos calculados en PHP, pasados como JSON
-                const gradesData = @json($chartGrades);
-                const distData = @json($chartDistribution);
-                const errorsData = @json($chartQuestionErrors);
-                const timesData = @json($chartTimes);
-                const scatterData = @json($chartScatter);
-                const heatmapData = @json($chartHeatmap);
-                const heatmapLabels = @json($heatmapLabels);
-
-
-                // Metadatos de cada gráfica
-                const chartsMeta = [
-                    {
-                        title: 'Nota por alumno',
-                        desc: 'Nota final de cada alumno que entregó el examen. Verde ≥ 5, rojo < 5.',
-                    },
-                    {
-                        title: 'Distribución de notas',
-                        desc: 'Cuántos alumnos obtuvieron cada rango de nota.',
-                    },
-                    {
-                        title: 'Error por pregunta',
-                        desc: 'Porcentaje de alumnos que respondieron incorrectamente cada pregunta, ordenado de mayor a menor.',
-                    },
-                    {
-                        title: 'Tiempo de consulta',
-                        desc: 'Duración en minutos de la consulta de cada alumno con el paciente virtual.',
-                    },
-                    {
-                        title: 'Mensajes vs Nota',
-                        desc: 'Relación entre el número de mensajes enviados al paciente y la nota final obtenida.',
-                    },
-                    {
-                        title: 'Heatmap acierto / fallo',
-                        desc: 'Verde = correcto, rojo = incorrecto. Filas = preguntas, columnas = alumnos.',
-                    },
-                ];
-
-                let currentChart = null;
-                const chartContainer = document.getElementById('analytics-chart');
-                const titleEl = document.getElementById('chart-meta-title');
-                const descEl = document.getElementById('chart-meta-desc');
-                const pills = document.querySelectorAll('.chart-pill');
-
-                // Construye las opciones de ApexCharts según el índice de la gráfica
-                function buildOptions(index) {
-                    // Opciones comunes a todas las gráficas
-                    var base = {
-                        chart: { toolbar: { show: false } },
-                        grid: { borderColor: '#f1f1f1' },
-                        tooltip: { theme: 'light' },
-                    };
-
-                    switch (index) {
-
-                        // 0 — Nota por alumno (barras con color por alumno)
-                        case 0:
-                            return Object.assign({}, base, {
-                                chart: Object.assign({}, base.chart, { type: 'bar', height: 380 }),
-                                series: [{
-                                    name: 'Nota',
-                                    data: gradesData.map(function (d) {
-                                        return {
-                                            x: d.name,
-                                            y: d.score,
-                                            fillColor: d.score >= 5 ? '#16a34a' : '#dc2626',
-                                        };
-                                    }),
-                                }],
-                                yaxis: { min: 0, max: 10, title: { text: 'Nota / 10' } },
-                                plotOptions: { bar: { columnWidth: '55%', borderRadius: 4 } },
-                                dataLabels: { enabled: false },
-                                tooltip: { y: { formatter: function (v) { return v.toFixed(2) + ' / 10'; } } },
-                            });
-
-                        // 1 — Distribución de notas (rangos)
-                        case 1:
-                            return Object.assign({}, base, {
-                                chart: Object.assign({}, base.chart, { type: 'bar', height: 350 }),
-                                series: [{ name: 'Alumnos', data: Object.values(distData) }],
-                                xaxis: { categories: Object.keys(distData), title: { text: 'Rango de nota' } },
-                                yaxis: { title: { text: 'Nº de alumnos' }, min: 0 },
-                                colors: ['#6366f1'],
-                                plotOptions: { bar: { columnWidth: '55%', borderRadius: 4 } },
-                                dataLabels: { enabled: true },
-                                tooltip: { y: { formatter: function (v) { return v + ' alumno(s)'; } } },
-                            });
-
-                        // 2 — Error por pregunta (barra horizontal)
-                        case 2:
-                            return Object.assign({}, base, {
-                                chart: Object.assign({}, base.chart, {
-                                    type: 'bar',
-                                    height: Math.max(300, errorsData.length * 48),
-                                }),
-                                series: [{ name: '% de fallos', data: errorsData.map(function (d) { return d.pct; }) }],
-                                xaxis: { categories: errorsData.map(function (d) { return d.text; }), max: 100 },
-                                yaxis: { title: { text: '% de fallos' } },
-                                colors: ['#dc2626'],
-                                plotOptions: { bar: { horizontal: true, borderRadius: 4 } },
-                                dataLabels: { enabled: true, formatter: function (v) { return v + '%'; } },
-                                tooltip: { y: { formatter: function (v) { return v + '% de alumnos fallaron esta pregunta'; } } },
-                            });
-
-                        // 3 — Tiempo por alumno
-                        case 3:
-                            return Object.assign({}, base, {
-                                chart: Object.assign({}, base.chart, { type: 'bar', height: 380 }),
-                                series: [{
-                                    name: 'Minutos',
-                                    data: timesData.map(function (d) { return { x: d.name, y: d.minutes }; }),
-                                }],
-                                yaxis: { title: { text: 'Minutos' }, min: 0 },
-                                colors: ['#6366f1'],
-                                plotOptions: { bar: { columnWidth: '55%', borderRadius: 4 } },
-                                dataLabels: { enabled: false },
-                                tooltip: { y: { formatter: function (v) { return v + ' min'; } } },
-                            });
-
-                        // 4 — Scatter mensajes vs nota
-                        case 4:
-                            return Object.assign({}, base, {
-                                chart: Object.assign({}, base.chart, {
-                                    type: 'scatter',
-                                    height: 380,
-                                    zoom: { enabled: false }, // ← sin zoom
-                                    selection: { enabled: false }, // ← sin selección/arrastre
-                                }),
-                                series: [{
-                                    name: 'Alumnos',
-                                    data: scatterData.map(function (d) { return { x: d.x, y: d.y }; }),
-                                }],
-                                xaxis: { title: { text: 'Mensajes enviados' }, min: 0, tickAmount: 5 },
-                                yaxis: { title: { text: 'Nota final' }, min: 0, max: 10 },
-                                colors: ['#6366f1'],
-                                markers: { size: 8, hover: { size: 11 } },
-                                tooltip: {
-                                    custom: function (opts) {
-                                        var d = scatterData[opts.dataPointIndex];
-                                        return '<div style="padding:10px 14px;font-size:0.85rem;">'
-                                            + '<strong>' + d.name + '</strong><br>'
-                                            + 'Mensajes: ' + d.x + '<br>'
-                                            + 'Nota: ' + d.y.toFixed(2)
-                                            + '</div>';
-                                    },
-                                },
-                            });
-
-                        // 5 — Heatmap pregunta × alumno con tooltip personalizado
-                        case 5:
-                            return Object.assign({}, base, {
-                                chart: Object.assign({}, base.chart, {
-                                    type: 'heatmap',
-                                    height: Math.max(250, heatmapData.length * 55),
-                                }),
-                                series: heatmapData,
-                                yaxis: {reversed: true}, // ocultamos etiquetas Y (preguntas) porque ya las tenemos en el tooltip
-                                dataLabels: { enabled: false },
-                                plotOptions: {
-                                    heatmap: {
-                                        colorScale: {
-                                            ranges: [
-                                                { from: 0, to: 0, color: '#dc2626', name: 'Incorrecto' },
-                                                { from: 1, to: 1, color: '#16a34a', name: 'Correcto' },
-                                            ],
-                                        },
-                                    },
-                                },
-                                // Tooltip personalizado: muestra el texto completo de la pregunta + resultado
-                                tooltip: {
-                                    custom: function (opts) {
-                                        var si = opts.seriesIndex;      // índice de la pregunta (fila)
-                                        var di = opts.dataPointIndex;   // índice del alumno (columna)
-                                        var value = opts.series[si][di];
-                                        var alumno = heatmapData[si].data[di].x;
-                                        var fullText = heatmapLabels[si];
-                                        var resultado = value === 1 ? 'Correcto' : 'Incorrecto';
-                                        var color = value === 1 ? '#16a34a' : '#dc2626';
-
-                                        return '<div style="padding:10px 14px;font-size:0.85rem;max-width:280px;">'
-                                            + '<strong>Pregunta ' + (si + 1) + '</strong><br>'
-                                            + '<span style="color:#6b7280;display:block;margin:4px 0 8px;">'
-                                            + fullText
-                                            + '</span>'
-                                            + '<strong>' + alumno + ':</strong> '
-                                            + '<span style="color:' + color + ';font-weight:600;">' + resultado + '</span>'
-                                            + '</div>';
-                                    },
-                                },
-                            });
-                        default:
-                            return base;
-                    }
-                }
-
-                // Renderiza la gráfica del índice dado
-                function renderChart(index) {
-                    // Actualizar pill activo
-                    pills.forEach(function (p, i) {
-                        p.classList.toggle('active', i === index);
-                    });
-
-                    // Actualizar título y descripción
-                    titleEl.textContent = chartsMeta[index].title;
-                    descEl.textContent = chartsMeta[index].desc;
-
-                    // Destruir gráfica anterior
-                    if (currentChart) {
-                        currentChart.destroy();
-                        currentChart = null;
-                    }
-
-                    // Crear y montar nueva gráfica
-                    currentChart = new ApexCharts(chartContainer, buildOptions(index));
-                    currentChart.render();
-                }
-
-                // Asignar click a cada pill
-                pills.forEach(function (pill, i) {
-                    pill.addEventListener('click', function () { renderChart(i); });
-                });
-
-            })();
-        </script>
-    </x-slot>
-
-
+    <x-slot:scripts>
+        <script src="{{ versioned_asset('js/vendor/gsap.min.js') }}" defer></script>
+        <script src="{{ versioned_asset('js/pages/teacher-results.js') }}" type="module"></script>
+    </x-slot:scripts>
 </x-layouts.app>

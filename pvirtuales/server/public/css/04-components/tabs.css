@@ -1,0 +1,111 @@
+/*
+|--------------------------------------------------------------------------
+| Pestañas — .tabs
+|--------------------------------------------------------------------------
+|
+| Dos o más botones grandes con relieve; la elegida, hundida y con el
+| color de acción. Comportamiento y marcado en js/modules/tabs.js.
+|
+|   .tabs              la lista (role="tablist"), oculta hasta que la
+|                      activa el JS
+|   .tabs__tab         cada pestaña, con su icono y .tabs__count
+|   .tabs-panel__title el título de cada panel: se ve sin JavaScript (los
+|                      paneles van seguidos) y, con pestañas, solo lo lee
+|                      el lector de pantalla
+|
+| Lo usan la página de una asignatura, "Por corregir" y la corrección.
+|
+*/
+
+@layer components {
+
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-xs);
+  }
+
+  .tabs--three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .tabs[hidden] {
+    display: none;
+  }
+
+  .tabs__tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2xs);
+    min-height: 3.25rem;
+    padding: var(--space-xs) var(--space-sm);
+    font: inherit;
+    font-weight: var(--weight-text-bold);
+    color: var(--ink);
+    background-color: var(--surface-card);
+    border: var(--relief-width) solid var(--relief-edge);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--relief-sm);
+    cursor: pointer;
+    transition:
+      background-color var(--duration-fast) var(--ease-out-quart),
+      translate var(--duration-fast) var(--ease-out-quart),
+      box-shadow var(--duration-fast) var(--ease-out-quart);
+  }
+
+  .tabs__tab svg {
+    width: 1.2em;
+    height: 1.2em;
+    flex-shrink: 0;
+  }
+
+  .tabs__tab:hover {
+    background-color: var(--surface-sunken);
+  }
+
+  /* La elegida: hundida y con el color de acción */
+  .tabs__tab[aria-selected="true"] {
+    background-color: var(--action-soft);
+    border-color: var(--action);
+    translate: var(--relief-offset-sm) var(--relief-offset-sm);
+    box-shadow: none;
+  }
+
+  .tabs__tab:focus-visible {
+    box-shadow: var(--relief-sm), var(--focus-ring);
+  }
+
+  .tabs__tab[aria-selected="true"]:focus-visible {
+    box-shadow: var(--focus-ring);
+  }
+
+  .tabs__count {
+    min-width: 1.75em;
+    padding: 0.1em 0.5em;
+    font-size: var(--text-xs);
+    background-color: var(--surface-sunken);
+    border-radius: var(--radius-full);
+  }
+
+  .tabs__tab[aria-selected="true"] .tabs__count {
+    background-color: var(--surface-card);
+  }
+
+  @media (width < 34rem) {
+    .tabs {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* Con pestañas, el título lo dice la pestaña: solo para el lector */
+  [data-tabs-ready] .tabs-panel__title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+}

@@ -1,0 +1,92 @@
+/*
+|--------------------------------------------------------------------------
+| Insignia — .badge
+|--------------------------------------------------------------------------
+|
+| Etiqueta de estado. Sigue la regla del sistema: el color va en el
+| relleno y en el punto, el texto siempre en tinta. Así se lee igual de
+| bien en cualquier estado y en los dos temas.
+|
+|   .badge--success / --warning / --danger / --info / --action
+|   .badge--dot   añade el punto de color delante
+|
+| Estados de un intento (ver CONTRATO-DATOS.md):
+|   En curso                → .badge--info
+|   Pendiente de corrección → .badge--warning
+|   Corregido               → .badge--success
+|
+| Variante romboide con relieve — .badge--tag
+|   Paralelogramo con relleno de color fuerte, canto y sombra dura. El
+|   texto va en un <span class="badge__text"> que deshace la inclinación,
+|   así se lee recto. Con los mismos modificadores de estado:
+|     .badge--action  disponible        .badge--warning  en corrección
+|     .badge--info    en curso          .badge--success  terminado
+|
+|   <span class="badge badge--tag badge--info"><span class="badge__text">Cuestionario pendiente</span></span>
+|
+*/
+
+@layer components {
+
+  .badge {
+    --badge-bg:  var(--surface-sunken);
+    --badge-dot: var(--ink-subtle);
+
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45em;
+    padding: 0.3em 0.7em;
+
+    font-size: var(--text-xs);
+    font-weight: var(--weight-text-medium);
+    line-height: 1.2;
+    white-space: nowrap;
+
+    color: var(--ink);
+    background-color: var(--badge-bg);
+    border-radius: var(--radius-full);
+  }
+
+  .badge--dot::before {
+    content: "";
+    width: 0.5em;
+    height: 0.5em;
+    border-radius: 50%;
+    background-color: var(--badge-dot);
+    flex-shrink: 0;
+  }
+
+  .badge--success { --badge-bg: var(--success-fill); --badge-dot: var(--success); }
+  .badge--warning { --badge-bg: var(--warning-fill); --badge-dot: var(--warning); }
+  .badge--danger  { --badge-bg: var(--danger-fill);  --badge-dot: var(--danger);  }
+  .badge--info    { --badge-bg: var(--info-fill);    --badge-dot: var(--info);    }
+  .badge--action  { --badge-bg: var(--action-soft);  --badge-dot: var(--action);  }
+
+  /* --- Romboide con relieve ---------------------------------------------- */
+
+  .badge--tag {
+    --badge-ink: var(--ink);
+
+    padding: 0.35em 0.95em;
+    font-weight: var(--weight-text-bold);
+    letter-spacing: var(--tracking-wide);
+    color: var(--badge-ink);
+    border: var(--relief-width) solid var(--relief-edge);
+    border-radius: 0;
+    box-shadow: var(--relief-sm);
+    transform: skewX(-14deg);
+  }
+
+  .badge__text {
+    display: inline-block;
+    transform: skewX(14deg);
+  }
+
+  .badge--tag.badge--action  { --badge-bg: var(--status-available); --badge-ink: var(--status-available-ink); }
+  .badge--tag.badge--info    { --badge-bg: var(--status-progress);  --badge-ink: var(--status-progress-ink); }
+  .badge--tag.badge--warning { --badge-bg: var(--status-review);    --badge-ink: var(--status-review-ink); }
+  .badge--tag.badge--success { --badge-bg: var(--status-done);      --badge-ink: var(--status-done-ink); }
+  /* Respuesta incorrecta en el resultado del alumno (25/11) */
+  .badge--tag.badge--danger  { --badge-bg: var(--danger);           --badge-ink: var(--ink-inverse); }
+
+}

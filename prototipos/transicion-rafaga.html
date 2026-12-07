@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo · Transición entre páginas</title>
+<style>
+  @font-face { font-family: "Londrina Solid"; font-weight: 900; font-display: swap;
+    src: url("file:///C:/Users/ismael.mm/Desktop/Pacientes%20Virtuales/pvirtuales/server/public/fonts/LondrinaSolid-Black.woff2") format("woff2"); }
+  @font-face { font-family: "Fleur De Leah"; font-display: swap;
+    src: url("file:///C:/Users/ismael.mm/Desktop/Pacientes%20Virtuales/pvirtuales/server/public/fonts/FleurDeLeah-Regular.woff2") format("woff2"); }
+  @font-face { font-family: "Roboto Mono"; font-weight: 100 700; font-display: swap;
+    src: url("file:///C:/Users/ismael.mm/Desktop/Pacientes%20Virtuales/pvirtuales/server/public/fonts/RobotoMono-VariableFont_wght.woff2") format("woff2"); }
+
+  /* Colores de la paleta de Ismael (tema claro) */
+  :root {
+    --page: #f7fafd;
+    --card: #ffffff;
+    --ink: #191526;
+    --ink-muted: #3d3552;
+    --action: #2b1eb5;
+    --fill-lavender: #94a3d5;
+    --fill-mint: #b8edce;
+    --fill-blue: #a5d7ee;
+    --edge: #191526;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Roboto Mono", ui-monospace, monospace;
+    font-size: 0.9375rem;
+    line-height: 1.65;
+    color: var(--ink);
+    background: var(--page);
+  }
+
+  /* --- Cabecera ---------------------------------------------------------- */
+  .header {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 1rem 1.5rem 0;
+    border-bottom: 2px solid var(--edge);
+    min-height: 4.5rem;
+  }
+  body[data-current="login"] .header { display: none; }
+  .logo { text-decoration: none; color: var(--ink); line-height: 1; text-align: center; }
+  .logo__main {
+    display: block;
+    font-family: "Londrina Solid", sans-serif;
+    font-weight: 900;
+    font-size: 2.25rem;
+    letter-spacing: 0.02em;
+  }
+  .logo__accent {
+    display: block;
+    font-family: "Fleur De Leah", cursive;
+    font-size: 2.25rem;
+    color: var(--action);
+    margin: -0.6rem 0 -1.1rem;
+  }
+  .header__tools {
+    position: absolute;
+    right: 1.5rem;
+    top: 50%;
+    translate: 0 -50%;
+    display: flex;
+    gap: 0.75rem;
+  }
+
+  /* --- Relieve ----------------------------------------------------------- */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 1.25rem;
+    font: inherit;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--ink);
+    background: var(--card);
+    border: 2px solid var(--edge);
+    border-radius: 0.75rem;
+    box-shadow: 3px 3px 0 var(--edge);
+    cursor: pointer;
+    text-decoration: none;
+    transition: transform 120ms, box-shadow 120ms;
+  }
+  .btn:hover { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--edge); }
+  .btn:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--edge); }
+  .btn--primary { background: var(--action); color: #fff; }
+  .btn--pill { border-radius: 9999px; }
+  .btn--block { width: 100%; justify-content: center; }
+
+  main { max-width: 46rem; margin: 0 auto; padding: 3rem 1rem 8rem; }
+  h1 {
+    margin: 0;
+    text-align: center;
+    font-family: "Londrina Solid", sans-serif;
+    font-weight: 900;
+    font-size: clamp(2.75rem, 2rem + 3.75vw, 4.5rem);
+    line-height: 1.05;
+    font-kerning: none;
+  }
+  .help { text-align: center; color: var(--ink-muted); margin: 0.5rem 0 2.5rem; }
+
+  .box {
+    background: var(--card);
+    border: 2px solid var(--edge);
+    border-radius: 1rem;
+    box-shadow: 5px 5px 0 var(--edge);
+  }
+  .subject { margin-bottom: 1.5rem; }
+  .subject > summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    list-style: none;
+    cursor: pointer;
+    border-radius: 0.85rem;
+    background: var(--fill);
+  }
+  .subject > summary::-webkit-details-marker { display: none; }
+  .subject[open] > summary {
+    border-bottom: 2px solid var(--edge);
+    border-radius: 0.85rem 0.85rem 0 0;
+    box-shadow: 0 4px 0 var(--edge);
+  }
+  .subject__name { font-family: "Londrina Solid", sans-serif; font-weight: 900; font-size: 1.5rem; }
+  .subject__meta { font-size: 0.8125rem; }
+  .subject__body { padding: 1.25rem; }
+  .patient {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid #e0e7f0;
+  }
+  .patient:last-child { border-bottom: 0; }
+  .avatar {
+    display: inline-grid;
+    place-items: center;
+    width: 2.5rem; height: 2.5rem;
+    border-radius: 50%;
+    border: 2px solid var(--edge);
+    background: var(--fill);
+    font-weight: 700;
+    font-size: 0.8125rem;
+  }
+  .patient__who { display: flex; align-items: center; gap: 0.75rem; }
+  .badge {
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 0.15rem 0.6rem;
+    border-radius: 9999px;
+    background: #eef0ff;
+    color: var(--action);
+  }
+
+  .bubble { max-width: 32rem; padding: 1rem 1.25rem; margin: 0 0 1rem; }
+  .bubble--me { margin-left: auto; background: var(--fill-mint); }
+  .actions { display: flex; justify-content: center; gap: 1rem; margin-top: 2rem; flex-wrap: wrap; }
+
+  .login { max-width: 26rem; margin: 4rem auto 0; padding: 2rem; }
+  .login h1 { font-size: clamp(2.5rem, 2rem + 2vw, 3.5rem); margin-bottom: 1.5rem; }
+  .login label { display: block; font-weight: 700; margin: 0 0 0.25rem; }
+  .login input[type="text"], .login input[type="password"] {
+    width: 100%;
+    margin-bottom: 1rem;
+    padding: 0.6rem 0.8rem;
+    font: inherit;
+    border: 2px solid var(--edge);
+    border-radius: 0.6rem;
+  }
+  .question { padding: 1.5rem; }
+  .question p { margin-top: 0; font-weight: 700; }
+  .question label { display: block; margin: 0.4rem 0; cursor: pointer; }
+
+  [hidden] { display: none !important; }
+
+  /* --- Transición -------------------------------------------------------- */
+  .pt {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    overflow: clip;
+    pointer-events: none;
+  }
+  /* Al volver, la ráfaga entra por la esquina contraria */
+  .pt.is-back { rotate: 180deg; }
+  .pt__layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    will-change: transform;
+  }
+  .pt-title {
+    position: fixed;
+    inset: 0;
+    z-index: 1001;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    padding: 1rem;
+    text-align: center;
+    font-family: "Londrina Solid", sans-serif;
+    font-weight: 900;
+    font-size: clamp(3rem, 1rem + 9vw, 9rem);
+    line-height: 1;
+    font-kerning: none;
+    pointer-events: none;
+  }
+  .pt-status {
+    position: fixed;
+    inset: auto 0 2.5rem;
+    z-index: 1002;
+    text-align: center;
+    color: #fff;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    opacity: 0;
+    transition: opacity 200ms;
+    pointer-events: none;
+  }
+  .pt-status.is-visible { opacity: 1; }
+
+  /* --- Panel de control del prototipo (no forma parte del diseño) -------- */
+  .lab {
+    position: fixed;
+    left: 1rem;
+    bottom: 1rem;
+    z-index: 10;
+    width: min(22rem, calc(100vw - 2rem));
+    max-height: calc(100vh - 2rem);
+    overflow: auto;
+    padding: 1rem;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    background: var(--card);
+    border: 2px dashed var(--ink-muted);
+    border-radius: 0.75rem;
+  }
+  .lab h2 { margin: 0 0 0.5rem; font-size: 0.8125rem; letter-spacing: 0.08em; text-transform: uppercase; }
+  .lab fieldset { border: 0; margin: 0 0 0.7rem; padding: 0; }
+  .lab legend { font-weight: 700; padding: 0; margin-bottom: 0.2rem; }
+  .lab label { display: inline-flex; align-items: center; gap: 0.3rem; margin-right: 0.7rem; cursor: pointer; }
+  .lab .stack label { display: flex; margin: 0.1rem 0; }
+  .lab .swatches { display: inline-flex; gap: 2px; }
+  .lab .swatches i { width: 0.8rem; height: 0.8rem; border-radius: 2px; display: inline-block; }
+  .lab__toggle { position: absolute; top: 0.6rem; right: 0.6rem; font: inherit; background: none; border: 0; cursor: pointer; text-decoration: underline; }
+  .lab.is-collapsed { width: auto; }
+  .lab.is-collapsed > :not(.lab__toggle, h2) { display: none; }
+  .lab.is-collapsed h2 { margin: 0 4rem 0 0; }
+</style>
+</head>
+<body data-current="panel">
+
+<header class="header">
+  <a class="logo" href="#" data-go="panel" data-dir="back" aria-label="Pacientes Virtuales, ir al panel">
+    <span class="logo__main">PACIENTES</span>
+    <span class="logo__accent">Virtuales</span>
+  </a>
+  <div class="header__tools">
+    <button class="btn btn--pill" type="button" aria-label="Cambiar tema">◐</button>
+    <button class="btn btn--pill" type="button" data-go="login" data-dir="back">Ana García · Salir</button>
+  </div>
+</header>
+
+<main id="contenido">
+
+  <!-- Acceso -->
+  <section data-page="login" hidden>
+    <form class="login box" data-go-form="panel">
+      <h1>ACCESO</h1>
+      <label for="email">Email</label>
+      <input id="email" type="text" value="ana@universidad.es" autocomplete="off">
+      <label for="pass">Contraseña</label>
+      <input id="pass" type="password" value="secreto">
+      <button class="btn btn--primary btn--block" type="submit">Entrar</button>
+    </form>
+  </section>
+
+  <!-- Panel del alumno -->
+  <section data-page="panel">
+    <h1>MIS PACIENTES</h1>
+    <p class="help">Abre una asignatura para ver tus pacientes</p>
+
+    <details class="subject box" style="--fill: var(--fill-lavender)" open>
+      <summary>
+        <span class="subject__name">Medicina Interna</span>
+        <span class="subject__meta">3 pacientes · 1 pendiente ⌄</span>
+      </summary>
+      <div class="subject__body">
+        <div class="patient">
+          <span class="patient__who"><span class="avatar">JR</span> Juan Ruiz, 54</span>
+          <span class="badge">Disponible</span>
+          <button class="btn btn--primary" type="button" data-go="sim">Simular</button>
+        </div>
+        <div class="patient">
+          <span class="patient__who"><span class="avatar">MT</span> Marta Toledo, 31</span>
+          <span class="badge">Cuestionario pendiente</span>
+          <button class="btn btn--primary" type="button" data-go="test">Ir al cuestionario</button>
+        </div>
+      </div>
+    </details>
+
+    <details class="subject box" style="--fill: var(--fill-mint)">
+      <summary>
+        <span class="subject__name">Pediatría</span>
+        <span class="subject__meta">2 pacientes ⌄</span>
+      </summary>
+      <div class="subject__body"><p>…</p></div>
+    </details>
+  </section>
+
+  <!-- Simulación -->
+  <section data-page="sim" hidden>
+    <h1>CONSULTA</h1>
+    <p class="help">Juan Ruiz, 54 años</p>
+    <p class="bubble box">Buenos días, doctor. Llevo unos días con un dolor en el pecho que no se me va…</p>
+    <p class="bubble bubble--me box">¿Desde cuándo exactamente? ¿Aparece con el esfuerzo?</p>
+    <div class="actions">
+      <button class="btn" type="button" data-go="panel" data-dir="back">← Volver al panel</button>
+      <button class="btn btn--primary" type="button" data-go="test">Finalizar consulta</button>
+    </div>
+  </section>
+
+  <!-- Cuestionario -->
+  <section data-page="test" hidden>
+    <h1>CUESTIONARIO</h1>
+    <p class="help">Juan Ruiz · 1 de 5</p>
+    <div class="question box">
+      <p>¿Cuál es el diagnóstico más probable?</p>
+      <label><input type="radio" name="q1"> Angina de pecho estable</label>
+      <label><input type="radio" name="q1"> Pericarditis aguda</label>
+      <label><input type="radio" name="q1"> Reflujo gastroesofágico</label>
+    </div>
+    <div class="actions">
+      <button class="btn" type="button" data-go="panel" data-dir="back">← Volver al panel</button>
+      <button class="btn btn--primary" type="button" data-go="panel">Enviar respuestas</button>
+    </div>
+  </section>
+
+</main>
+
+<!-- Capa de la transición: decorativa, invisible para el lector de pantalla -->
+<div class="pt" aria-hidden="true" hidden>
+  <svg class="pt__layer" viewBox="0 0 100 100" preserveAspectRatio="none"><path class="pt__shape"/></svg>
+  <svg class="pt__layer" viewBox="0 0 100 100" preserveAspectRatio="none">
+    <defs>
+      <pattern id="pt-dots" patternUnits="userSpaceOnUse"><ellipse/></pattern>
+    </defs>
+    <path class="pt__shape"/>
+    <path class="pt__dots" fill="url(#pt-dots)"/>
+  </svg>
+  <svg class="pt__layer" viewBox="0 0 100 100" preserveAspectRatio="none"><path class="pt__shape"/></svg>
+  <svg class="pt__layer pt__lines" viewBox="0 0 100 100" preserveAspectRatio="none"><path fill="#191526"/></svg>
+</div>
+<p class="pt-title" aria-hidden="true" hidden></p>
+<p class="pt-status" role="status"></p>
+
+<!-- Controles del prototipo -->
+<aside class="lab" aria-label="Controles del prototipo">
+  <h2>Prototipo</h2>
+  <button class="lab__toggle" type="button">ocultar</button>
+
+  <fieldset class="stack">
+    <legend>Mejoras</legend>
+    <label><input type="checkbox" name="titleCard" checked> 1 · Nombre del destino</label>
+    <label><input type="checkbox" name="inkEdge" checked> 2 · Canto de tinta</label>
+    <label><input type="checkbox" name="direction" checked> 3 · Dirección al volver</label>
+    <label><input type="checkbox" name="destColor" checked> 4 · Color según destino</label>
+    <label><input type="checkbox" name="speedLines" checked> 5 · Líneas de velocidad</label>
+    <label><input type="checkbox" name="halftone" checked> 6 · Trama de manga</label>
+    <label><input type="checkbox" name="linkH1" checked> 7 · Enlazar con el título</label>
+  </fieldset>
+
+  <fieldset class="stack">
+    <legend>Colores (de la paleta)</legend>
+    <label><input type="radio" name="palette" value="fuego" checked> Fuego
+      <span class="swatches"><i style="background:#f1524e"></i><i style="background:#57161b"></i><i style="background:#2b1eb5"></i></span></label>
+    <label><input type="radio" name="palette" value="violaceo"> Violáceo
+      <span class="swatches"><i style="background:#8887f4"></i><i style="background:#5f7ceb"></i><i style="background:#2b1eb5"></i></span></label>
+    <label><input type="radio" name="palette" value="tinta"> Coral y tinta
+      <span class="swatches"><i style="background:#f1524e"></i><i style="background:#4a3e62"></i><i style="background:#191526"></i></span></label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Velocidad</legend>
+    <label><input type="radio" name="speed" value="280"> Rápida</label>
+    <label><input type="radio" name="speed" value="380" checked> Normal</label>
+    <label><input type="radio" name="speed" value="560"> Lenta</label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Lo que tarda el servidor</legend>
+    <label><input type="radio" name="latency" value="100" checked> 0,1 s</label>
+    <label><input type="radio" name="latency" value="700"> 0,7 s</label>
+    <label><input type="radio" name="latency" value="2200"> 2,2 s</label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Accesibilidad</legend>
+    <label><input type="checkbox" name="reduced"> Simular "reducir movimiento"</label>
+  </fieldset>
+</aside>
+
+<script src="file:///C:/Users/ismael.mm/Desktop/Pacientes%20Virtuales/pvirtuales/server/public/js/vendor/gsap.min.js"></script>
+<script src="file:///C:/Users/ismael.mm/Desktop/Pacientes%20Virtuales/pvirtuales/server/public/js/vendor/SplitText.min.js"></script>
+<script>
+  gsap.registerPlugin(SplitText);
+
+  const PALETTES = {
+    fuego:    ['#f1524e', '#57161b', '#2b1eb5'],  // rojo coral, granate, azul violáceo
+    violaceo: ['#8887f4', '#5f7ceb', '#2b1eb5'],  // lavanda suave, azul aciano, azul violáceo
+    tinta:    ['#f1524e', '#4a3e62', '#191526'],  // rojo coral, violeta gris, tinta
+  };
+
+  // Cada pantalla principal: su nombre en el cartel y el color que la cubre
+  const DESTINATIONS = {
+    login: { title: 'ACCESO',        color: '#4a3e62', ink: '#ffffff' },  // violeta gris
+    panel: { title: 'MIS PACIENTES', color: '#2b1eb5', ink: '#ffffff' },  // azul violáceo
+    sim:   { title: 'CONSULTA',      color: '#097f9a', ink: '#ffffff' },  // petróleo
+    test:  { title: 'CUESTIONARIO',  color: '#ca8e2d', ink: '#191526' },  // ocre mostaza
+  };
+
+  const INK = '#191526';
+  // Profundidad de los picos de cada capa: la primera es la más agresiva
+  const DEPTHS = [52, 36, 26];
+  // Grosor de la banda, en unidades de la diagonal (la pantalla mide 200)
+  const BAND = 240;
+  const EASE_IN  = 'cubic-bezier(0.8, 0, 0.2, 1)';
+  const EASE_OUT = 'cubic-bezier(0.7, 0, 0.3, 1)';
+
+  const overlay = document.querySelector('.pt');
+  const bands   = [...overlay.querySelectorAll('.pt__layer:not(.pt__lines)')];
+  const lines   = overlay.querySelector('.pt__lines');
+  const titleEl = document.querySelector('.pt-title');
+  const status  = document.querySelector('.pt-status');
+  let busy = false;
+
+  const value = (name) => document.querySelector(`[name="${name}"]:checked`)?.value;
+  const on    = (name) => document.querySelector(`[name="${name}"]`).checked;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  /*
+   | Las formas se dibujan en coordenadas (s, t): s avanza por la diagonal
+   | (de arriba-izquierda a abajo-derecha; la pantalla va de 0 a 200) y t es
+   | perpendicular. Así todo viaja en línea recta de una esquina a la otra
+   | moviendo solo `transform`, que es lo más barato de animar.
+   */
+  const point = (s, t) => `${((s + t) / 2).toFixed(2)} ${((s - t) / 2).toFixed(2)}`;
+  const at    = (s) => `translate(${s / 2}%, ${s / 2}%)`;
+
+  // Banda con los dos bordes en picos
+  function bandPath(depth) {
+    const steps = 34;
+    const edge = (sign, base) => {
+      const pts = [];
+      for (let i = 0; i <= steps; i++) {
+        const t = -118 + (236 * i) / steps;
+        const tip = i % 2 === 1;
+        const s = tip ? depth * (0.45 + Math.random() * 0.55) : Math.random() * depth * 0.12;
+        pts.push(point(base + sign * s, t));
+      }
+      return pts;
+    };
+    const lead  = edge(-1, 0);
+    const trail = edge(+1, BAND).reverse();
+    return `M${lead.join(' L')} L${trail.join(' L')} Z`;
+  }
+
+  // Agujas finas que se adelantan a la ráfaga
+  function linesPath() {
+    const needles = [];
+    for (let i = 0; i < 18; i++) {
+      const t   = -105 + Math.random() * 210;
+      const s   = -80 + Math.random() * 70;
+      const len = 45 + Math.random() * 95;
+      const w   = 0.4 + Math.random() * 1.2;
+      const pts = [[s, t], [s + len * 0.25, t - w / 2], [s + len, t], [s + len * 0.25, t + w / 2]];
+      needles.push('M' + pts.map(([a, b]) => point(a, b)).join(' L') + ' Z');
+    }
+    return needles.join(' ');
+  }
+
+  // La trama de puntos se calcula en píxeles para que los puntos salgan redondos
+  // aunque el SVG se estire al tamaño de la pantalla
+  function sizeHalftone(color) {
+    const W = innerWidth, H = innerHeight, gap = 9, r = 2.2;
+    const pattern = overlay.querySelector('#pt-dots');
+    const dot = pattern.querySelector('ellipse');
+    pattern.setAttribute('width', gap * 100 / W);
+    pattern.setAttribute('height', gap * 100 / H);
+    dot.setAttribute('cx', gap * 50 / W);
+    dot.setAttribute('cy', gap * 50 / H);
+    dot.setAttribute('rx', r * 100 / W);
+    dot.setAttribute('ry', r * 100 / H);
+    dot.setAttribute('fill', color);
+    dot.setAttribute('fill-opacity', '0.6');
+  }
+
+  function prepare(target) {
+    const colors = [...PALETTES[value('palette')]];
+    if (on('destColor')) colors[2] = DESTINATIONS[target].color;
+
+    bands.forEach((layer, i) => {
+      const d = bandPath(DEPTHS[i]);
+      const shape = layer.querySelector('.pt__shape');
+      shape.setAttribute('d', d);
+      shape.setAttribute('fill', colors[i]);
+      if (on('inkEdge')) {
+        shape.setAttribute('stroke', INK);
+        shape.setAttribute('stroke-width', '3');
+        shape.setAttribute('vector-effect', 'non-scaling-stroke');
+      } else {
+        shape.removeAttribute('stroke');
+      }
+      const dots = layer.querySelector('.pt__dots');
+      if (dots) {
+        dots.setAttribute('d', on('halftone') ? d : '');
+        sizeHalftone(colors[0]);
+      }
+      layer.getAnimations().forEach((a) => a.cancel());
+      layer.style.transform = at(200 + DEPTHS[i] + 4);
+    });
+
+    lines.getAnimations().forEach((a) => a.cancel());
+    lines.querySelector('path').setAttribute('d', on('speedLines') ? linesPath() : '');
+    lines.style.transform = at(280);
+  }
+
+  function runLines(duration) {
+    if (!on('speedLines')) return Promise.resolve();
+    return lines.animate(
+      [{ transform: at(280) }, { transform: at(-200) }],
+      { duration: duration * 0.95, easing: 'cubic-bezier(0.5, 0, 0.2, 1)', fill: 'forwards' }
+    ).finished;
+  }
+
+  function cover(duration) {
+    const anims = bands.map((layer, i) => layer.animate(
+      [{ transform: at(200 + DEPTHS[i] + 4) }, { transform: at(-4) }],
+      { duration, delay: i * duration * 0.18, easing: EASE_IN, fill: 'forwards' }
+    ).finished);
+    runLines(duration);
+    return Promise.all(anims);
+  }
+
+  function reveal(duration) {
+    // Sale primero la capa de arriba: debajo asoman las otras y se van tras ella
+    const anims = bands.map((layer, i) => layer.animate(
+      [{ transform: at(-4) }, { transform: at(-(BAND + DEPTHS[i] + 4)) }],
+      { duration: duration * 1.1, delay: (bands.length - 1 - i) * duration * 0.16, easing: EASE_OUT, fill: 'forwards' }
+    ).finished);
+    lines.style.transform = at(280);
+    runLines(duration);
+    return Promise.all(anims);
+  }
+
+  // 1 · Cartel con el nombre del destino
+  let titleSplit = null;
+  function titleIn(target, delay) {
+    if (!on('titleCard')) return Promise.resolve();
+    const dest = DESTINATIONS[target];
+    titleEl.textContent = dest.title;
+    titleEl.style.color = dest.ink;
+    titleEl.hidden = false;
+    titleSplit = SplitText.create(titleEl, { type: 'words, chars' });
+    return gsap.timeline({ delay })
+      .from(titleSplit.chars, { yPercent: 80, autoAlpha: 0, duration: 0.32, stagger: 0.025, ease: 'power3.out' })
+      // Un instante quieto para que dé tiempo a leerlo
+      .to({}, { duration: 0.15 });
+  }
+
+  function titleOut() {
+    if (!titleSplit) return;
+    const split = titleSplit;
+    titleSplit = null;
+    gsap.to(split.chars, {
+      yPercent: -60, autoAlpha: 0, duration: 0.18, stagger: 0.01, ease: 'power2.in',
+      onComplete() { split.revert(); titleEl.hidden = true; },
+    });
+  }
+
+  // 7 · El título de la página entra cuando pasa la última banda
+  function linkTitle(page, duration) {
+    if (!on('linkH1')) return;
+    const h1 = page.querySelector('h1');
+    const help = page.querySelector('.help');
+    const split = SplitText.create(h1, { type: 'lines, words, chars', mask: 'lines' });
+    const tl = gsap.timeline({ delay: duration * 0.55 / 1000, onComplete: () => split.revert() });
+    tl.from(split.chars, { yPercent: 100, autoAlpha: 0, duration: 0.45, stagger: 0.025, ease: 'power3.out' });
+    if (help) tl.from(help, { autoAlpha: 0, y: 6, duration: 0.3, ease: 'power2.out' }, '-=0.2');
+  }
+
+  function swap(target) {
+    document.querySelectorAll('[data-page]').forEach((p) => { p.hidden = p.dataset.page !== target; });
+    document.body.dataset.current = target;
+    window.scrollTo(0, 0);
+    return document.querySelector(`[data-page="${target}"]`);
+  }
+
+  async function go(target, dir) {
+    if (busy || target === document.body.dataset.current) return;
+    busy = true;
+    const latency  = Number(value('latency'));
+    const duration = Number(value('speed'));
+
+    // Con reducción de movimiento: navegación normal, sin ráfaga
+    if (on('reduced')) {
+      await sleep(latency);
+      swap(target);
+      busy = false;
+      return;
+    }
+
+    prepare(target);
+    overlay.classList.toggle('is-back', on('direction') && dir === 'back');
+    overlay.hidden = false;
+
+    // La "petición" sale a la vez que la ráfaga: la animación no añade espera
+    const loading = sleep(latency);
+    const slow = setTimeout(() => {
+      status.textContent = 'Cargando…';
+      status.classList.add('is-visible');
+    }, 1000);
+
+    const coverTotal = duration * (1 + 0.36) / 1000;
+    await Promise.all([cover(duration), loading, titleIn(target, coverTotal * 0.6)]);
+    clearTimeout(slow);
+    status.classList.remove('is-visible');
+    status.textContent = '';
+
+    const page = swap(target);
+    linkTitle(page, duration);
+    titleOut();
+    await reveal(duration);
+    overlay.hidden = true;
+    busy = false;
+  }
+
+  document.addEventListener('click', (e) => {
+    const trigger = e.target.closest('[data-go]');
+    if (!trigger) return;
+    e.preventDefault();
+    go(trigger.dataset.go, trigger.dataset.dir);
+  });
+
+  document.addEventListener('submit', (e) => {
+    const form = e.target.closest('[data-go-form]');
+    if (!form) return;
+    e.preventDefault();
+    go(form.dataset.goForm);
+  });
+
+  const lab = document.querySelector('.lab');
+  lab.querySelector('.lab__toggle').addEventListener('click', (e) => {
+    const collapsed = lab.classList.toggle('is-collapsed');
+    e.currentTarget.textContent = collapsed ? 'mostrar' : 'ocultar';
+  });
+</script>
+</body>
+</html>

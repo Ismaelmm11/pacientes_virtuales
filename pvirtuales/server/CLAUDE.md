@@ -8,9 +8,12 @@ Plataforma web de educación médica donde los profesores crean pacientes virtua
 ## Stack Técnico
 - **Framework:** Laravel 12, PHP 8.2+
 - **Base de datos:** MySQL (`cacientes_virtuales`, host: 127.0.0.1:3306, user: root, sin contraseña)
-- **Frontend:** Blade (SSR), CSS custom con variables CSS (sin Bootstrap/Tailwind), Vanilla JS
-- **Build tool:** Vite 7 + laravel-vite-plugin (Tailwind está instalado pero NO se usa — CSS es 100% custom)
-- **Icons:** Lucide Icons (CDN)
+- **Frontend:** Blade (SSR), CSS puro en capas `@layer` con tokens OKLCH, JavaScript en módulos nativos, sin build. **Normas completas en [FRONTEND.md](FRONTEND.md)**
+- **Build tool:** ninguno. Sin Node: no hay `package.json` ni Vite ni Tailwind (quitados el 03/12). `composer dev` solo arranca `php artisan serve`; la cola, si hace falta, con `php artisan queue:listen` aparte
+- **Iconos:** SVG propios en `resources/icons/`, con `<x-ui.icon>`. Sin librerías ni CDN
+- **Animación:** GSAP 3.15.0 + SplitText, local en `public/js/vendor/`: texto y el movimiento suave de la interfaz (`js/modules/smooth.js`). La tinta del cambio de tema va con la CSS Paint API, sin GSAP
+- **Accesibilidad:** WCAG 2.2 nivel AA obligatorio
+- **Seguridad:** normas y problemas abiertos en [SEGURIDAD.md](../../SEGURIDAD.md)
 - **Email:** SMTP Gmail con App Password, driver de cola: database
 - **Deploy:** OVH hosting, subdirectorio `/pacientes/`, CI/CD via GitHub Actions (FTP deploy)
 - **IA:** 5 proveedores via Factory pattern + `AIServiceInterface` (sin SDKs oficiales, todo via `Http::` de Laravel)
@@ -56,18 +59,17 @@ Independiente de los roles globales:
 - **Interfaz de usuario** (textos, labels, mensajes): en español
 - **Comentarios**: en español
 
-### CSS
-- `style.css`: estilos globales
-- `dashboard.css`: tablas, stats, cards
-- `create-patient.css`: formulario de creación de pacientes, prefijo `cp-`
-- **NUNCA** usar atributos `style=""` inline — siempre clases CSS
-- `overflow: hidden` rompe tooltips — usar `border-radius` en elementos hijos en su lugar
-- En total hay ~11 archivos CSS en `public/css/`
+### Frontend (CSS, JS, vistas)
+**Todas las normas están en [FRONTEND.md](FRONTEND.md):** estructura, capas CSS, tokens, tipografía, temas, componentes, iconos, JavaScript, GSAP y accesibilidad WCAG 2.2 AA. Resumen de lo imprescindible:
+- **NUNCA** usar atributos `style=""` en las vistas: siempre clases CSS
+- Nunca un color o tamaño literal: siempre tokens semánticos de `public/css/01-settings/tokens.css`
+- Todo fichero de `public/` se enlaza con `versioned_asset()`
+- Una pantalla no está terminada hasta que cumple WCAG 2.2 AA en tema claro y oscuro
+- La interfaz antigua (`resources/views_`, `public/css_`, `public/js_`) se borró el 03/12: si hace falta consultarla, está en git (último commit anterior al rediseño)
 
 ### Emails
+Rediseñados con la nueva paleta (`<x-mail.layout>` y compañía; ver FRONTEND.md, sección 12). Las plantillas antiguas solo quedan en git.
 - No usar CSS externo ni `box-shadow` (incompatible con clientes de email)
-- Usar `border-bottom` grueso con color turquesa `rgba(91, 231, 196, 0.3)` para simular profundidad
-- Layout base en `resources/views/components/emails/layouts/base.blade.php`
 - **NUNCA** usar `$subject` como propiedad en clases Mail (colisiona con Mailable) — usar `$asignatura`
 
 ## Base de Datos — Tablas principales
@@ -163,8 +165,10 @@ El prompt se regenera y se guarda en `patient_prompts` al publicar el paciente.
 - Rate limiting en `/simulacion/enviar`
 
 ## Instrucciones para Claude Code
+- **Rediseño del frontend en curso:** leer primero [ESTADO-REDISENO.md](../../ESTADO-REDISENO.md) y [PENDIENTES.md](../../PENDIENTES.md). Mientras dure, **solo se toca el frontend**; lo que falte del backend se simula con datos de prueba y se anota en PENDIENTES.md
+- **Todo lo que se mencione para hacer en el futuro se documenta en ese momento** en el documento que corresponda
 - **Nunca hacer cambios en el código sin explicar primero qué se va a cambiar y por qué.** Describir archivo, línea y efecto antes de editar.
 - Cuando propongas cambios, explica el razonamiento antes de mostrar código
-- Respeta siempre las convenciones de idioma, CSS y arquitectura descritas arriba
+- Respeta siempre las convenciones de idioma y arquitectura descritas arriba, y las de frontend de FRONTEND.md
 - Si necesitas ver un archivo para responder con precisión, léelo primero en lugar de asumir su contenido
 - Prefiere cambios quirúrgicos y específicos sobre reescrituras completas

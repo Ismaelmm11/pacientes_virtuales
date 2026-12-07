@@ -1,0 +1,160 @@
+/*
+|--------------------------------------------------------------------------
+| Reset — SimulAI
+|--------------------------------------------------------------------------
+|
+| Normaliza el comportamiento de los navegadores sin imponer ninguna
+| decisión estética: de eso se encarga 03-elements/base.css.
+|
+| Incluye el bloque de prefers-reduced-motion, obligatorio en todo el
+| proyecto: hay usuarios a los que el movimiento les provoca mareo o
+| migraña, y respetarlo no es opcional.
+|
+*/
+
+@layer generic {
+
+  /* Caja predecible en todo */
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  /* Sin márgenes heredados del navegador */
+  * {
+    margin: 0;
+  }
+
+  html {
+    /* Evita que iOS agrande el texto al girar el dispositivo */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    scroll-behavior: smooth;
+    /* Deja aire bajo las cabeceras fijas al saltar a un ancla */
+    scroll-padding-top: calc(var(--header-height) + var(--space-sm));
+  }
+
+  body {
+    min-height: 100dvh;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Los medios son de bloque y nunca desbordan su contenedor */
+  img,
+  picture,
+  video,
+  canvas,
+  svg {
+    display: block;
+    max-width: 100%;
+  }
+
+  img,
+  video {
+    height: auto;
+  }
+
+  /* Los controles de formulario no heredan la tipografía del navegador */
+  input,
+  button,
+  textarea,
+  select {
+    font: inherit;
+    color: inherit;
+  }
+
+  /* Solo vertical: el redimensionado horizontal rompe las cuadrículas */
+  textarea {
+    resize: vertical;
+  }
+
+  button {
+    cursor: pointer;
+    background: none;
+    border: none;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  /* Evita que una palabra larga (un email, una URL) rompa el diseño */
+  p,
+  h1, h2, h3, h4, h5, h6,
+  li,
+  dd,
+  dt {
+    overflow-wrap: break-word;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* Listas con clase sin estilo; las semánticas conservan su viñeta */
+  ul[class],
+  ol[class] {
+    list-style: none;
+    padding: 0;
+  }
+
+  table {
+    border-collapse: collapse;
+    border-spacing: 0;
+  }
+
+  /* Oculta de verdad, gane quien gane la especificidad */
+  [hidden] {
+    display: none !important;
+  }
+
+  /*
+  | Foco
+  |--------------------------------------------------------------------------
+  | Se quita el contorno por defecto solo cuando el foco viene del ratón.
+  | Con teclado (:focus-visible) siempre se ve, con el anillo del sistema.
+  | Nunca usar outline: none a secas en un componente: deja a quien navega
+  | con teclado sin saber dónde está.
+  */
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  :focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+
+  /*
+  | Movimiento reducido
+  |--------------------------------------------------------------------------
+  | Respeta la preferencia del sistema operativo. Las animaciones GSAP lo
+  | hacen con gsap.matchMedia() en el JS de cada pantalla (ver home.js).
+  */
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    /* 0s y no la convención habitual de 0.01ms: con 0.01ms el navegador
+       sigue creando una transición, y un elemento que pasa de oculto a
+       visible no acepta el foco en ese instante. Con 0s no hay transición.
+       El proyecto no depende de los eventos transitionend/animationend. */
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0s !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0s !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+}

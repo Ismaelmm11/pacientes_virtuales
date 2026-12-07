@@ -1,0 +1,158 @@
+/*
+|--------------------------------------------------------------------------
+| Desplegable — .disclosure
+|--------------------------------------------------------------------------
+|
+| Sobre <details>/<summary> nativos: se abre con teclado, el lector de
+| pantalla anuncia si está abierto o cerrado y funciona sin JavaScript.
+|
+|   .disclosure                 contenedor con relieve (canto y sombra dura)
+|   .disclosure--flat           sin caja: filas dentro de otro desplegable
+|   .disclosure--rose … --cyan  relleno de color en la cabecera
+|
+| Partes:
+|   .disclosure__summary   la cabecera pulsable (<summary>)
+|   .disclosure__chevron   la flecha; gira al abrir
+|   .disclosure__body      el contenido
+|
+| Uso:
+|   <details class="disclosure disclosure--lavender">
+|     <summary class="disclosure__summary">
+|       Medicina Interna
+|       <x-ui.icon name="chevron-down" class="disclosure__chevron" />
+|     </summary>
+|     <div class="disclosure__body">…</div>
+|   </details>
+|
+| Al abrirse, la cabecera queda por encima del contenido con su propia
+| sombra dura, como una pestaña levantada.
+|
+| El movimiento suave al abrir y cerrar lo añade js/modules/disclosure.js
+| (lo carga el layout de la aplicación). Sin él se abre al instante.
+|
+*/
+
+@layer components {
+
+  .disclosure {
+    --disclosure-fill: var(--surface-card);
+    --disclosure-ink:  var(--ink);
+    --disclosure-radius: var(--radius-lg);
+
+    background-color: var(--surface-card);
+    border: var(--relief-width) solid var(--relief-edge);
+    border-radius: var(--disclosure-radius);
+    box-shadow: var(--relief-md);
+  }
+
+  .disclosure__summary {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    min-height: 3.5rem;
+    padding: var(--space-xs) var(--space-md);
+
+    color: var(--disclosure-ink);
+    background-color: var(--disclosure-fill);
+    /* El radio interior descuenta el canto para encajar sin huecos */
+    border-radius: calc(var(--disclosure-radius) - var(--relief-width));
+    list-style: none;
+    cursor: pointer;
+  }
+
+  /* Safari sigue pintando el triángulo si no se quita así */
+  .disclosure__summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* .is-closing: lo pone js/modules/disclosure.js mientras se cierra
+     animado (el atributo open se quita al final del movimiento) */
+  .disclosure[open]:not(.is-closing) > .disclosure__summary {
+    z-index: 1;
+    border-bottom: var(--relief-width) solid var(--relief-edge);
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+    box-shadow: 0 var(--relief-offset-sm) 0 0 var(--relief-edge);
+  }
+
+  .disclosure__summary:focus-visible {
+    box-shadow: var(--focus-ring);
+  }
+
+  .disclosure[open]:not(.is-closing) > .disclosure__summary:focus-visible {
+    box-shadow: 0 var(--relief-offset-sm) 0 0 var(--relief-edge), var(--focus-ring);
+  }
+
+  .disclosure__chevron {
+    flex-shrink: 0;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-inline-start: auto;
+    transition: rotate var(--duration-normal) var(--ease-out-quart);
+  }
+
+  .disclosure[open]:not(.is-closing) > .disclosure__summary .disclosure__chevron {
+    rotate: 180deg;
+  }
+
+  .disclosure__body {
+    padding: var(--space-sm) var(--space-md) var(--space-md);
+  }
+
+  /* La entrada del contenido (escalonada, con [data-disclosure-item]) la
+     hace js/modules/disclosure.js junto con la altura */
+
+  /* --- Plano: filas dentro de otro desplegable ---------------------------- */
+
+  .disclosure--flat {
+    --disclosure-fill: transparent;
+
+    background-color: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--border-subtle);
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .disclosure--flat:last-child {
+    border-bottom: 0;
+  }
+
+  .disclosure--flat > .disclosure__summary {
+    padding-inline: 0;
+    border-radius: var(--radius-sm);
+  }
+
+  .disclosure--flat[open]:not(.is-closing) > .disclosure__summary {
+    border-bottom: 0;
+    box-shadow: none;
+  }
+
+  .disclosure--flat[open]:not(.is-closing) > .disclosure__summary:focus-visible {
+    box-shadow: var(--focus-ring);
+  }
+
+  .disclosure--flat > .disclosure__body {
+    padding-inline: 0;
+  }
+
+  /* --- Rellenos de color (los de las tarjetas, con su tinta) ------------- */
+
+  .disclosure--rose,
+  .disclosure--lavender,
+  .disclosure--blue,
+  .disclosure--mint,
+  .disclosure--aqua,
+  .disclosure--cyan {
+    --disclosure-ink: var(--fill-ink);
+  }
+
+  .disclosure--rose     { --disclosure-fill: var(--fill-rose); }
+  .disclosure--lavender { --disclosure-fill: var(--fill-lavender); }
+  .disclosure--blue     { --disclosure-fill: var(--fill-blue); }
+  .disclosure--mint     { --disclosure-fill: var(--fill-mint); }
+  .disclosure--aqua     { --disclosure-fill: var(--fill-aqua); }
+  .disclosure--cyan     { --disclosure-fill: var(--fill-cyan); }
+
+}

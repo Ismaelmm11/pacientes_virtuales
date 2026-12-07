@@ -1,51 +1,21 @@
-{{-- resources/views/emails/collaborator-invited.blade.php --}}
-<x-emails.layouts.base>
+{{--
+| Profesor añadido como colaborador (ya tenía cuenta) — App\Mail\CollaboratorInvited
+| Datos: $collaborator, $teacher, $asignatura. Lleva a iniciar sesión.
+--}}
+<x-mail.layout
+    title="Te han invitado a colaborar"
+    :preheader="$teacher->full_name . ' te ha añadido como colaborador de ' . $asignatura->name . '.'"
+>
+    <x-mail.title>Nueva colaboración</x-mail.title>
 
-    {{-- Saludo --}}
-    <div class="email-greeting">
-        ¡Hola, {{ $collaborator->first_name }}! 👋
-    </div>
+    <x-mail.text>Hola, {{ $collaborator->first_name }}:</x-mail.text>
+    <x-mail.text>{{ $teacher->full_name }} te ha añadido como profesor colaborador de una asignatura. Desde ahora puedes crear pacientes en ella y añadir alumnos; editarla o eliminarla sigue siendo cosa de su dueño.</x-mail.text>
 
-    <p class="email-intro">
-        El profesor <strong>{{ $teacher->full_name }}</strong> te ha invitado a colaborar 
-        en una de sus asignaturas en <strong>Pacientes Virtuales</strong>. Como colaborador 
-        podrás crear y gestionar pacientes virtuales para que los alumnos practiquen sus 
-        habilidades clínicas.
-    </p>
+    <x-mail.subject :asignatura="$asignatura" :teacher="$teacher" />
 
-    {{-- Tarjeta con info de la asignatura --}}
-    <div class="email-info-card">
-        <div class="email-info-row">
-            <span class="email-info-label">📚 Asignatura</span>
-            <span class="email-info-value">{{ $asignatura->name }}</span>
-        </div>
-        <div class="email-info-row">
-            <span class="email-info-label">🏫 Institución</span>
-            <span class="email-info-value">{{ $asignatura->institution }}</span>
-        </div>
-        <div class="email-info-row">
-            <span class="email-info-label">🔖 Código</span>
-            <span class="email-info-value">{{ $asignatura->code }}</span>
-        </div>
-        <div class="email-info-row">
-            <span class="email-info-label">👨‍🏫 Propietario</span>
-            <span class="email-info-value">{{ $teacher->full_name }}</span>
-        </div>
-    </div>
+    <x-mail.button :href="route('login')">Entrar</x-mail.button>
 
-    {{-- Botón de acceso --}}
-    <div class="email-btn-wrapper">
-        <a href="{{ route('login') }}" class="email-btn">
-            Acceder a la plataforma
-        </a>
-    </div>
-
-    <div class="email-divider"></div>
-
-    {{-- Nota --}}
-    <div class="email-note">
-        ⚠️ Si crees que has sido añadido por error o no reconoces a este profesor, 
-        responde a este email y lo resolveremos a la mayor brevedad posible.
-    </div>
-
-</x-emails.layouts.base>
+    <x-slot:footer>
+        Recibes este correo porque {{ $teacher->full_name }} te ha añadido a {{ $asignatura->name }}. Si no lo esperabas, puedes ignorarlo.
+    </x-slot:footer>
+</x-mail.layout>
